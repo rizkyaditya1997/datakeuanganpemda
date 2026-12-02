@@ -146,6 +146,7 @@ tr.tot td{font-weight:800;background:var(--hover)}
 .spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--primary2);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:12px}
 @keyframes sp{to{transform:rotate(360deg)}}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0 40px}
+tr.sub td{font-weight:700;background:var(--hover)}
 /* Rasio */
 .kat{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;color:var(--w);background:color-mix(in srgb,var(--w) 14%,transparent);white-space:nowrap}
 .kat small{font-weight:500;opacity:.8}
@@ -210,6 +211,7 @@ body.locked #login{display:grid}
       <a href="#/" data-nav="home">Beranda</a>
       <a href="#/banding" data-nav="banding">Perbandingan</a>
       <a href="#/rasio" data-nav="rasio">Rasio</a>
+      <a href="#/neraca" data-nav="neraca">Neraca</a>
       <button id="themeBtn" title="Mode gelap/terang">🌙</button>
       <button id="logoutBtn" title="Keluar">⎋ Keluar</button>
     </nav>
@@ -247,7 +249,7 @@ const KAT = {
   pembiayaan:{label:"Pembiayaan", warna:"#7c3aed"},
   koreksi:   {label:"Koreksi SiLPA", warna:"#64748b"},
 };
-const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"]];
+const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"],["neraca","Neraca"]];
 
 /* ---------- Baca file Excel LHP (format: Rekap + Rincian per kategori, tahun ke samping) ---------- */
 const LEWATI=/^(total|jumlah)|neto|surplus|sisa lebih|koreksi/i;
@@ -423,7 +425,8 @@ function renderDetail(id,tab){
   const semuaTab=semua.filter(x=>x.kategori===tab);
   const items=[];
   if(tab==="rasio")items.push([`Rasio Pemda ini semua tahun`,"Nilai & kategori per tahun",()=>exportXLSX(`${p.nama}_Rasio`,{"Rasio":TAHUN.flatMap(t=>rasioRows(t).filter(x=>x.Pemda===p.nama))})]);
-  if(!["ringkasan","rasio"].includes(tab)){
+  if(tab==="neraca")items.push([`Neraca ${p.nama} semua tahun`,"Per 31 Desember",()=>exportXLSX(`${p.nama}_Neraca`,{"Neraca":keSheetN(NERACA[p.id]||[])})]);
+  if(!["ringkasan","rasio","neraca"].includes(tab)){
     items.push([`Tabel ${tabLbl} TA ${state.tahun}`,"Sesuai filter pencarian yang aktif",()=>exportXLSX(`${p.nama}_${tabLbl}_${state.tahun}`,{[`${tabLbl} ${state.tahun}`]:keSheet(filtered(rowsTab))})]);
     items.push([`${tabLbl} semua tahun`,"1 sheet per tahun",()=>exportXLSX(`${p.nama}_${tabLbl}_Semua_Tahun`,Object.fromEntries(TAHUN.map(t=>[`${tabLbl} ${t}`,keSheet(semuaTab.filter(x=>x.tahun===t))])))]);
   }
@@ -441,6 +444,7 @@ function renderDetail(id,tab){
     <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>
     <div id="tabc"></div>
   </div>`;
+  if(tab==="neraca"){tabNeraca(p);return}
   if(!rows.length){$("#tabc").innerHTML=`<div class="card empty">Belum ada data untuk TA ${state.tahun}.</div>`;return}
   tab==="ringkasan"?tabRingkasan(p,rows):tab==="rasio"?tabRasio(p):tabKategori(p,tab,rowsTab);
 }
@@ -658,6 +662,120 @@ function tabRasio(p){
   document.querySelectorAll("[data-go]").forEach(el=>el.onclick=()=>{state.rasio=el.dataset.go;location.hash="#/rasio"});
 }
 
+/* ---------- Neraca ---------- */
+let NERACA={}, TAHUN_N=[];
+const KEL_ASET=["Aset Lancar","Investasi Jangka Panjang","Aset Tetap","Dana Cadangan","Aset Lainnya","Properti Investasi"];
+const KEL_KEW=["Kewajiban Jangka Pendek","Kewajiban Jangka Panjang"];
+const WARNA_KEL={"Aset Lancar":"#1673c4","Investasi Jangka Panjang":"#7c3aed","Aset Tetap":"#16a34a","Dana Cadangan":"#0e7490","Aset Lainnya":"#e8a317","Properti Investasi":"#c2410c"};
+function bacaNeraca(aoa){
+  const s=v=>String(v??"").trim(), hIdx=aoa.findIndex(r=>r&&r.some(v=>s(v).toLowerCase()==="no"));
+  if(hIdx<0)return [];
+  const head=aoa[hIdx], noCol=head.findIndex(v=>s(v).toLowerCase()==="no"), kc=noCol+1, uc=noCol+2;
+  const th=[];head.forEach((v,i)=>{const t=parseInt(v);if(i>uc-1&&t>=2000&&t<=2100)th.push([t,i])});
+  const out=[];let kel=null;
+  for(let r=hIdx+1;r<aoa.length;r++){
+    const row=aoa[r]||[], k=s(row[kc]), u=s(row[uc]).replace(/\s+/g," ");
+    if(k&&!/^(jumlah|total)/i.test(k))kel=k;
+    if(!u||!kel||/^(jumlah|total)/i.test(u))continue;
+    th.forEach(([t,c])=>{const v=row[c];if(typeof v==="number")out.push({tahun:t,kelompok:kel,uraian:u,nilai:v})});
+  }
+  return out;
+}
+function hitungN(rows){
+  const g=k=>rows.filter(x=>x.kelompok===k).reduce((a,x)=>a+x.nilai,0), o={kel:{}};
+  [...KEL_ASET,...KEL_KEW,"Ekuitas"].forEach(k=>o.kel[k]=g(k));
+  o.aset=KEL_ASET.reduce((a,k)=>a+o.kel[k],0); o.kewJP=o.kel["Kewajiban Jangka Pendek"]; o.kew=KEL_KEW.reduce((a,k)=>a+o.kel[k],0); o.ekuitas=o.kel["Ekuitas"];
+  const al=rows.filter(x=>x.kelompok==="Aset Lancar");
+  o.kas=al.filter(x=>/^kas\b/i.test(x.uraian)||/setara kas/i.test(x.uraian)).reduce((a,x)=>a+x.nilai,0);
+  o.piutang=al.filter(x=>/piutang|tagihan/i.test(x.uraian)).reduce((a,x)=>a+x.nilai,0);
+  o.persediaan=al.filter(x=>/persediaan/i.test(x.uraian)).reduce((a,x)=>a+x.nilai,0);
+  o.lancar=o.kel["Aset Lancar"]; o.tetap=o.kel["Aset Tetap"];
+  o.rLancar=o.kewJP?o.lancar/o.kewJP:null; o.rCepat=o.kewJP?(o.lancar-o.persediaan)/o.kewJP:null; o.rKas=o.kewJP?o.kas/o.kewJP:null;
+  o.rUtang=o.aset?o.kew/o.aset*100:null;
+  return o;
+}
+const rowsN=(id,th)=>(NERACA[id]||[]).filter(x=>x.tahun===th);
+const fmtX=v=>v==null?"–":v.toLocaleString("id-ID",{maximumFractionDigits:2})+"×";
+const ubah=(a,b,inv)=>b?`<span style="color:${(inv?a<=b:a>=b)?"var(--good)":"var(--bad)"}">${a>=b?"▲":"▼"} ${fmtP(Math.abs((a-b)/Math.abs(b)*100))}</span>`:"";
+function keSheetN(rows){return rows.map(x=>({"Tahun":x.tahun,"Kelompok":x.kelompok,"Uraian":x.uraian,"Nilai (Rp)":x.nilai}))}
+function pilihTahunN(){return `<div class="card empty">📑 Neraca belum tersedia untuk TA ${state.tahun}.<br>Neraca tersedia untuk: ${TAHUN_N.map(t=>`<button class="btn" data-thn="${t}" style="margin:8px 4px 0">${t}</button>`).join("")}</div>`}
+
+function tabNeraca(p){
+  const th=state.tahun, rows=rowsN(p.id,th);
+  if(!rows.length){$("#tabc").innerHTML=pilihTahunN();return}
+  const prev=rowsN(p.id,th-1), N=hitungN(rows), M=prev.length?hitungN(prev):null;
+  const vPrev=u=>{const x=prev.find(y=>y.uraian===u.uraian&&y.kelompok===u.kelompok);return x?x.nilai:null};
+  const baris=(lbl,a,b,cls,inv)=>`<tr class="${cls}"><td>${lbl}</td><td class="n">${fmtRp(a)}</td><td class="n">${b==null?"–":fmtRp(b)}</td><td class="n">${b==null?"–":fmtRp(a-b)}</td><td class="n">${b?ubah(a,b,inv):"–"}</td></tr>`;
+  let tb="";
+  const grup=k=>{const it=rows.filter(x=>x.kelompok===k);if(!it.length)return;const inv=/kewajiban/i.test(k);
+    tb+=`<tr class="grp"><td colspan="5">${esc(k)}</td></tr>`;
+    it.forEach(x=>{const b=vPrev(x);tb+=`<tr><td style="padding-left:26px">${esc(x.uraian)}</td><td class="n">${fmtRp(x.nilai)}</td><td class="n">${b==null?"–":fmtRp(b)}</td><td class="n">${b==null?"–":fmtRp(x.nilai-b)}</td><td class="n">${b?ubah(x.nilai,b,inv):"–"}</td></tr>`});
+    tb+=baris(`Jumlah ${esc(k)}`,N.kel[k],M?M.kel[k]:null,"sub",inv)};
+  KEL_ASET.forEach(grup); tb+=baris("JUMLAH ASET",N.aset,M?M.aset:null,"tot");
+  KEL_KEW.forEach(grup); tb+=baris("JUMLAH KEWAJIBAN",N.kew,M?M.kew:null,"tot",true);
+  grup("Ekuitas"); tb+=baris("JUMLAH KEWAJIBAN DAN EKUITAS",N.kew+N.ekuitas,M?M.kew+M.ekuitas:null,"tot");
+  const imbang=Math.abs(N.aset-(N.kew+N.ekuitas))<1;
+  $("#tabc").innerHTML=`
+  <div class="kpis">
+    ${kpi("Total Aset",N.aset,M?`vs ${th-1}: ${ubah(N.aset,M.aset)}`:"Posisi 31 Desember","#1673c4",null)}
+    ${kpi("Total Kewajiban",N.kew,M?`vs ${th-1}: ${ubah(N.kew,M.kew,true)}`:"","#dc2626",null)}
+    ${kpi("Ekuitas",N.ekuitas,M?`vs ${th-1}: ${ubah(N.ekuitas,M.ekuitas)}`:"","#16a34a",null)}
+    ${kpi("Kas & Setara Kas",N.kas,`${fmtP(pct(N.kas,N.lancar))} dari aset lancar`,"#0e7490",null)}
+    <div class="kpi" style="--k:${N.rLancar==null||N.rLancar>=1?"var(--good)":"var(--bad)"}"><div class="lbl">Rasio Lancar</div><div class="val">${fmtX(N.rLancar)}</div><div class="sub">Aset Lancar ÷ Kewajiban Jangka Pendek · ≥1× berarti mampu menutup utang jangka pendek</div></div>
+    <div class="kpi" style="--k:#7c3aed"><div class="lbl">Rasio Utang</div><div class="val">${N.rUtang==null?"–":fmtP(N.rUtang)}</div><div class="sub">Total Kewajiban ÷ Total Aset · makin kecil makin baik</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-head"><h3>Komposisi Aset 31 Des ${th}</h3></div><div class="chart-box"><canvas id="cn1"></canvas></div></div>
+    <div class="card"><div class="card-head"><h3>Posisi ${th} vs ${th-1}</h3></div><div class="chart-box"><canvas id="cn2"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:22px">
+    <div class="card-head"><h3>Neraca per 31 Desember ${th} ${imbang?'<span class="kat" style="--w:#16a34a">✔ Seimbang</span>':'<span class="kat" style="--w:#b91c1c">⚠ Tidak seimbang</span>'}</h3></div>
+    <div class="tbl-wrap"><table class="nrc"><thead><tr><th>Uraian</th><th class="n">31 Des ${th}</th><th class="n">31 Des ${th-1}</th><th class="n">Naik/(Turun)</th><th class="n">%</th></tr></thead><tbody>${tb}</tbody></table></div>
+  </div>`;
+  const ka=KEL_ASET.filter(k=>N.kel[k]>0);
+  chart($("#cn1"),{type:"doughnut",data:{labels:ka,datasets:[{data:ka.map(k=>N.kel[k]),backgroundColor:ka.map(k=>WARNA_KEL[k]),borderColor:cssVar("--card"),borderWidth:3}]},
+    options:{maintainAspectRatio:false,cutout:"60%",plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>`${c.label}: ${fmtS(c.raw)} (${fmtP(pct(c.raw,N.aset))})`}}}}});
+  const lb=["Total Aset","Aset Lancar","Aset Tetap","Kewajiban","Ekuitas"], f=o=>[o.aset,o.lancar,o.tetap,o.kew,o.ekuitas];
+  chart($("#cn2"),{type:"bar",data:{labels:lb,datasets:[...(M?[{label:String(th-1),data:f(M),backgroundColor:p.warna+"55",borderColor:p.warna,borderWidth:1,borderRadius:6}]:[]),{label:String(th),data:f(N),backgroundColor:p.warna,borderRadius:6}]},
+    options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{y:{ticks:tickRp}}}});
+}
+
+/* Halaman: Neraca semua Pemda */
+function renderNeraca(){
+  if(!TAHUN_N.length){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:560px">📑 Belum ada sheet Neraca di file data.</div></div>`;return}
+  if(!TAHUN_N.includes(state.tahun))state.tahun=TAHUN_N[TAHUN_N.length-1];
+  const th=state.tahun, ada=PEMDA.filter(p=>rowsN(p.id,th).length).map(p=>({p,N:hitungN(rowsN(p.id,th)),M:rowsN(p.id,th-1).length?hitungN(rowsN(p.id,th-1)):null}));
+  const S=f=>ada.reduce((a,x)=>a+x.N[f],0);
+  const ringkas=ada.map(({p,N})=>({"Pemda":p.nama,"Per 31 Des":th,"Total Aset":N.aset,"Aset Lancar":N.lancar,"Kas & Setara Kas":N.kas,"Aset Tetap (neto)":N.tetap,"Total Kewajiban":N.kew,"Kewajiban Jangka Pendek":N.kewJP,"Ekuitas":N.ekuitas,"Rasio Lancar (x)":N.rLancar==null?"":+N.rLancar.toFixed(2),"Rasio Utang (%)":N.rUtang==null?"":+N.rUtang.toFixed(2)}));
+  bindExport([
+    [`Ringkasan Neraca ${th}`,"Perbandingan antar Pemda",()=>exportXLSX(`Ringkasan_Neraca_${th}`,{["Neraca "+th]:ringkas})],
+    ["Neraca lengkap semua Pemda","1 sheet per Pemda, semua tahun",()=>exportXLSX("Neraca_Pemda_Kaltara",Object.fromEntries(PEMDA.filter(p=>(NERACA[p.id]||[]).length).map(p=>[p.nama.replace("Kabupaten","Kab."),keSheetN(NERACA[p.id])])))],
+  ]);
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Neraca Pemda</h1><p>Posisi aset, kewajiban, dan ekuitas per 31 Desember</p>
+    <div class="chips">${TAHUN_N.map(t=>`<button class="chip ${t===th?"on":""}" data-th="${t}">31 Des ${t}</button>`).join("")}</div></div></section>
+  <main class="wrap">
+    <div class="kpis" style="margin-top:-50px">
+      ${kpi(`Total Aset ${ada.length} Pemda`,S("aset"),"Gabungan (bukan konsolidasi)","#1673c4",null)}
+      ${kpi("Total Kewajiban",S("kew"),`${fmtP(pct(S("kew"),S("aset")))} dari total aset`,"#dc2626",null)}
+      ${kpi("Total Ekuitas",S("ekuitas"),"","#16a34a",null)}
+      ${kpi("Total Kas & Setara Kas",S("kas"),"","#0e7490",null)}
+    </div>
+    <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Perbandingan Neraca per 31 Desember ${th}</h3>${exportMenu(EXP)}</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Pemda</th><th class="n">Total Aset</th><th class="n">Kas & Setara Kas</th><th class="n">Aset Tetap (neto)</th><th class="n">Total Kewajiban</th><th class="n">Ekuitas</th><th class="n">Rasio Lancar</th><th class="n">Rasio Utang</th></tr></thead><tbody>
+      ${ada.sort((a,b)=>b.N.aset-a.N.aset).map(({p,N,M})=>`<tr class="item" onclick="location.hash='#/p/${p.id}/neraca'"><td><div style="display:flex;align-items:center;gap:8px">${logo(p,28)}<b>${esc(p.id==="kaltara"?"Prov. Kaltara":p.nama.replace(/^Kabupaten /,"Kab. "))}</b></div></td>
+        <td class="n">${fmtS(N.aset)}<br><small>${M?ubah(N.aset,M.aset):""}</small></td><td class="n">${fmtS(N.kas)}</td><td class="n">${fmtS(N.tetap)}</td><td class="n">${fmtS(N.kew)}</td><td class="n">${fmtS(N.ekuitas)}</td>
+        <td class="n" style="color:${N.rLancar==null||N.rLancar>=1?"var(--good)":"var(--bad)"};font-weight:700">${fmtX(N.rLancar)}</td><td class="n">${N.rUtang==null?"–":fmtP(N.rUtang)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Klik baris untuk membuka Neraca lengkap Pemda. Rasio Lancar = Aset Lancar ÷ Kewajiban Jangka Pendek; Rasio Utang = Total Kewajiban ÷ Total Aset.</p>
+    </div>
+    <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Komposisi Aset per Pemda</h3></div><div class="chart-box" style="height:380px"><canvas id="cnb"></canvas></div></div>
+  </main>`;
+  const urut=[...ada].sort((a,b)=>b.N.aset-a.N.aset), kk=KEL_ASET.filter(k=>urut.some(x=>x.N.kel[k]));
+  chart($("#cnb"),{type:"bar",data:{labels:urut.map(x=>x.p.id==="kaltara"?"Prov. Kaltara":x.p.nama.replace(/^Kabupaten /,"Kab. ")),datasets:kk.map(k=>({label:k,data:urut.map(x=>x.N.kel[k]),backgroundColor:WARNA_KEL[k],borderRadius:4}))},
+    options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{x:{stacked:true},y:{stacked:true,ticks:tickRp}}}});
+}
+
 /* ---------- Halaman: Perbandingan ---------- */
 const INDIK={
   belanja:["Realisasi Belanja",h=>h.realisasi.belanja,false],
@@ -706,13 +824,15 @@ function render(){
   if(h[0]==="p"&&P(h[1])){view="p/"+h[1];renderDetail(h[1],TABS.some(t=>t[0]===h[2])?h[2]:"ringkasan")}
   else if(h[0]==="banding"){view="banding";renderBanding()}
   else if(h[0]==="rasio"){view="rasio";renderRasio()}
+  else if(h[0]==="neraca"){view="neraca";renderNeraca()}
   else renderHome();
-  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","home"].includes(view)?view:"")));
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","home"].includes(view)?view:"")));
   if(view!==lastView){window.scrollTo({top:0});state.q="";state.sort={k:null,d:1}}
   lastView=view;animate();
 }
 window.addEventListener("hashchange",()=>{state.q="";state.sort={k:null,d:1};render()});
 document.addEventListener("click",e=>{
+  const thn=e.target.closest("[data-thn]");if(thn){state.tahun=+thn.dataset.thn;render();return}
   const chip=e.target.closest("[data-th]");if(chip){state.tahun=+chip.dataset.th;render();return}
   const ddb=e.target.closest("[data-dd]");
   document.querySelectorAll(".dd.open").forEach(d=>{if(!ddb||d!==ddb.parentElement)d.classList.remove("open")});
@@ -762,9 +882,11 @@ async function mulai(){
       const wb=XLSX.read(await res.arrayBuffer(),{type:"array"});
       const sheets={};wb.SheetNames.forEach(n=>sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));
       DATA[p.id]=bacaWorkbookLHP(sheets);
+      const nk=Object.keys(sheets).find(n=>/neraca/i.test(n));NERACA[p.id]=nk?bacaNeraca(sheets[nk]):[];
     }catch(err){console.warn("Gagal membaca",p.data,err);gagal.push(p.nama)}
   }));
   TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
+  TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
   if(!TAHUN.length){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:560px">📂 Belum ada data yang bisa dibaca.<br>Pastikan file Excel sudah diupload ke folder <b>data/</b>${gagal.length?`<br><small>Gagal membaca: ${esc(gagal.join(", "))}</small>`:""}</div></div>`;return}
   state.tahun=TAHUN[TAHUN.length-1];
   if(gagal.length)setTimeout(()=>toast("⚠️ Gagal membaca data: "+gagal.join(", ")),800);
