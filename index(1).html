@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profil Data Keuangan Pemda Kalimantan Utara</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f2f5f9; --card:#fff; --text:#16212e; --muted:#64748b; --line:#e3e8ef;
+  --primary:#0b4f8a; --primary2:#1673c4; --accent:#e8a317; --good:#16a34a; --bad:#dc2626;
+  --shadow:0 6px 24px rgba(15,35,60,.08); --hover:#eef5fc;
+}
+[data-theme="dark"]{
+  --bg:#0e1621; --card:#172231; --text:#e6edf5; --muted:#93a3b8; --line:#263447;
+  --primary:#5aa9f0; --primary2:#3b8fe0; --shadow:0 6px 24px rgba(0,0,0,.35); --hover:#1d2c40;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;transition:background .3s,color .3s}
+a{color:inherit;text-decoration:none}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.muted{color:var(--muted)}
+
+/* Topbar */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(11,61,107,.96);backdrop-filter:blur(8px);color:#fff}
+.topbar .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+.brand .dot{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#0b3d6b;font-weight:800}
+.brand small{display:block;font-weight:400;opacity:.8;font-size:.75rem}
+.nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.nav a,.nav button{padding:8px 14px;border-radius:8px;background:none;border:0;cursor:pointer;color:#fff;opacity:.85}
+.nav a:hover,.nav button:hover,.nav a.on{background:rgba(255,255,255,.14);opacity:1}
+
+/* Hero */
+.hero{background:radial-gradient(circle at 20% 0%,#1d6fb8 0,#0b3d6b 55%,#082a4a 100%);color:#fff;padding:46px 0 90px;text-align:center;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -10% -60px -10%;height:120px;background:var(--bg);border-radius:50% 50% 0 0}
+.hero h1{font-size:clamp(1.8rem,4vw,2.7rem);margin:14px 0 4px}
+.hero p{opacity:.85}
+.hero-logos{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.hero-logos a{animation:pop .5s both;transition:transform .2s}
+.hero-logos a:hover{transform:scale(1.12)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.chip{padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;transition:.2s}
+.chip:hover{background:rgba(255,255,255,.2)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#0b3d6b;font-weight:700}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* Logo */
+.logo{--s:56px;width:var(--s);height:var(--s);border-radius:50%;position:relative;flex:none;background:var(--c,#0b4f8a);
+      display:grid;place-items:center;color:#fff;font-weight:800;font-size:calc(var(--s)*.28);box-shadow:0 3px 10px rgba(0,0,0,.18);overflow:hidden;border:2px solid #fff}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:8%}
+
+/* Cards / layout */
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:22px;animation:up .4s both}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-head h3{font-size:1.05rem}
+.notice{background:#fff7e6;color:#7a4b00;border:1px solid #f5d48a;border-radius:10px;padding:10px 14px;font-size:.9rem;margin:-56px 0 20px;position:relative;z-index:2}
+[data-theme="dark"] .notice{background:#2c2410;color:#f5d48a;border-color:#5a4512}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:26px;position:relative;z-index:2}
+.kpi{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);border-top:4px solid var(--k,var(--primary2));animation:up .4s both}
+.kpi .lbl{color:var(--muted);font-size:.85rem}
+.kpi .val{font-size:1.45rem;font-weight:800;margin:4px 0}
+.kpi .sub{font-size:.8rem;color:var(--muted)}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:9px;width:0;transition:width 1s ease}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px;flex-wrap:wrap}
+.section-head h2{font-size:1.3rem}
+.search{padding:10px 14px 10px 36px;border-radius:10px;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M11.7 10.3a6.5 6.5 0 1 0-1.4 1.4l3.5 3.5 1.4-1.4-3.5-3.5zM6.5 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'/%3E%3C/svg%3E") no-repeat 12px center;min-width:240px}
+.search:focus{outline:2px solid var(--primary2);border-color:transparent}
+
+.pemda-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-bottom:26px}
+.pcard{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;gap:14px;cursor:pointer;
+       border:2px solid transparent;transition:.25s;position:relative;overflow:hidden;animation:up .45s both}
+.pcard:before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--c)}
+.pcard:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 14px 34px rgba(15,35,60,.16)}
+.pcard .top{display:flex;align-items:center;gap:14px}
+.pcard h4{font-size:1.05rem;line-height:1.3}
+.pcard .stats{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.pcard .stats b{display:block;font-size:1.02rem}
+.pcard .stats span{font-size:.78rem;color:var(--muted)}
+.pcard .go{font-size:.85rem;color:var(--primary2);font-weight:600}
+.ring{width:62px;height:62px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b,.pcard .stats .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:.78rem}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:18px;margin-bottom:22px}
+.chart-box{position:relative;height:320px}
+
+/* Buttons & dropdown */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:.9rem;transition:.2s}
+.btn:hover{border-color:var(--primary2);color:var(--primary2)}
+.btn.xl{background:#107c41;border-color:#107c41;color:#fff}
+.btn.xl:hover{background:#0c6534;color:#fff}
+.dd{position:relative}
+.dd-menu{position:absolute;right:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:250px;padding:6px;display:none;z-index:40}
+.dd.open .dd-menu{display:block;animation:up .2s both}
+.dd-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;cursor:pointer}
+.dd-menu button:hover{background:var(--hover)}
+.dd-menu small{display:block;color:var(--muted)}
+
+/* Detail */
+.dhead{background:linear-gradient(135deg,var(--c),#0b3d6b);color:#fff;padding:28px 0 34px}
+.dhead .row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.dhead h1{font-size:clamp(1.4rem,3vw,2rem);line-height:1.2}
+.dhead .back{display:inline-block;margin-bottom:14px;opacity:.85;font-size:.9rem}
+.dhead .back:hover{opacity:1}
+.dhead .right{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sel{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:14px;padding:6px;box-shadow:var(--shadow);margin:-22px 0 22px;position:relative;overflow-x:auto}
+.tabs a{padding:10px 18px;border-radius:10px;white-space:nowrap;font-weight:600;color:var(--muted);transition:.2s}
+.tabs a:hover{color:var(--text);background:var(--hover)}
+.tabs a.on{background:var(--c);color:#fff}
+
+/* Table */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar .sp{flex:1}
+.sum-chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sum-chips div{background:var(--hover);border-radius:10px;padding:8px 14px;font-size:.88rem}
+.sum-chips b{display:block;font-size:1.05rem}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{background:var(--hover);text-align:left;padding:11px 12px;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:var(--text)}
+td{padding:10px 12px;border-top:1px solid var(--line)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.grp td{background:color-mix(in srgb,var(--c) 10%,transparent);font-weight:700}
+tr.item{cursor:pointer;transition:background .15s}
+tr.item:hover td{background:var(--hover)}
+tr.tot td{font-weight:800;background:var(--hover)}
+.pbar{width:110px;height:8px;background:var(--line);border-radius:9px;overflow:hidden;display:inline-block;vertical-align:middle}
+.pbar i{display:block;height:100%}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+
+/* Modal & toast */
+.modal{position:fixed;inset:0;background:rgba(5,15,30,.55);display:grid;place-items:center;z-index:100;padding:16px;animation:up .2s both}
+.modal .card{width:min(720px,100%);max-height:90vh;overflow:auto}
+.x{border:0;background:none;font-size:1.5rem;cursor:pointer;color:var(--muted)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#16212e;color:#fff;padding:12px 20px;border-radius:12px;z-index:200;box-shadow:var(--shadow);animation:up .3s both}
+.loader{display:grid;place-items:center;height:70vh;color:var(--muted)}
+.spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--primary2);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0 40px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}.pemda-grid{grid-template-columns:1fr}.search{min-width:0;width:100%}.brand small{display:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#/"><span class="dot">Rp</span><span>Profil Data Keuangan<small>Pemda se-Kalimantan Utara</small></span></a>
+    <nav class="nav">
+      <a href="#/" data-nav="home">Beranda</a>
+      <a href="#/banding" data-nav="banding">Perbandingan</a>
+      <button id="themeBtn" title="Mode gelap/terang">🌙</button>
+    </nav>
+  </div>
+</header>
+
+<div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
+
+<footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara</footer>
+
+<script>
+/* =====================================================================
+   PENGATURAN — bagian yang perlu Anda ubah
+   ---------------------------------------------------------------------
+   logo : nama file logo di folder "logo/" (upload ke GitHub).
+          Kalau file belum ada, otomatis tampil inisial berwarna.
+   csv  : (opsional) link Google Sheets yang di-"Publikasikan ke web"
+          dalam format CSV. Kalau kosong, pakai DATA CONTOH.
+          Kolom CSV: Tahun, Kategori, Kelompok, Uraian, Anggaran, Realisasi
+          Kategori diisi: Pendapatan / Transfer / Belanja / Pembiayaan
+   ===================================================================== */
+const PEMDA = [
+  { id:"kaltara",    nama:"Provinsi Kalimantan Utara", singkat:"KU",  ibukota:"Tanjung Selor", logo:"logo/kaltara.png",    warna:"#0b4f8a", csv:"" },
+  { id:"bulungan",   nama:"Kabupaten Bulungan",        singkat:"BLG", ibukota:"Tanjung Selor", logo:"logo/bulungan.png",   warna:"#15803d", csv:"" },
+  { id:"tarakan",    nama:"Kota Tarakan",              singkat:"TRK", ibukota:"Tarakan",       logo:"logo/tarakan.png",    warna:"#c2410c", csv:"" },
+  { id:"malinau",    nama:"Kabupaten Malinau",         singkat:"MLN", ibukota:"Malinau",       logo:"logo/malinau.png",    warna:"#7c3aed", csv:"" },
+  { id:"nunukan",    nama:"Kabupaten Nunukan",         singkat:"NNK", ibukota:"Nunukan",       logo:"logo/nunukan.png",    warna:"#0e7490", csv:"" },
+  { id:"tanatidung", nama:"Kabupaten Tana Tidung",     singkat:"KTT", ibukota:"Tideng Pale",   logo:"logo/tanatidung.png", warna:"#be123c", csv:"" },
+];
+/* ===================================================================== */
+
+const KAT = {
+  pendapatan:{label:"Pendapatan", warna:"#1673c4"},
+  transfer:  {label:"Transfer",   warna:"#16a34a"},
+  belanja:   {label:"Belanja",    warna:"#e8a317"},
+  pembiayaan:{label:"Pembiayaan", warna:"#7c3aed"},
+};
+const TABS = [["ringkasan","Ringkasan"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"]];
+
+/* ---------- Data contoh (dummy) ---------- */
+const SKALA = {kaltara:3.0e12,bulungan:1.9e12,tarakan:1.5e12,malinau:1.3e12,nunukan:1.8e12,tanatidung:1.0e12};
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function buatDataContoh(p){
+  const r=rng(hash(p.id)), prov=p.id==="kaltara", rows=[], bulat=x=>Math.round(x/1e6)*1e6;
+  [2021,2022,2023,2024,2025].forEach((th,i)=>{
+    const base=(SKALA[p.id]||1.5e12)*Math.pow(1.05,i)*(0.95+r()*0.1);
+    const add=(kat,kel,ur,ang)=>{ang=bulat(ang);
+      const rr = kat==="pembiayaan" ? 0.97+r()*0.03 : th===2025 ? 0.68+r()*0.18 : 0.86+r()*0.12+(r()<0.12?0.1:0);
+      rows.push({tahun:th,kategori:kat,kelompok:kel,uraian:ur,anggaran:ang,realisasi:bulat(ang*rr)})};
+    const pad=base*(prov?0.26:0.11), lain=base*0.03, tr=base-pad-lain;
+    [["Pajak Daerah",.55],["Retribusi Daerah",.12],["Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan",.08],["Lain-lain PAD yang Sah",.25]]
+      .forEach(([u,s])=>add("pendapatan","Pendapatan Asli Daerah",u,pad*s*(0.9+r()*0.2)));
+    (prov?[["Dana Bagi Hasil",.42],["Dana Alokasi Umum",.38],["Dana Alokasi Khusus Fisik",.10],["Dana Alokasi Khusus Non Fisik",.08],["Insentif Fiskal",.02]]
+         :[["Dana Bagi Hasil",.30],["Dana Alokasi Umum",.40],["Dana Alokasi Khusus Fisik",.09],["Dana Alokasi Khusus Non Fisik",.07],["Dana Desa",.07],["Insentif Fiskal",.02],["Bagi Hasil dari Provinsi",.05]])
+      .forEach(([u,s])=>add("transfer","Pendapatan Transfer",u,tr*s*(0.9+r()*0.2)));
+    [["Pendapatan Hibah",.6],["Lain-lain Pendapatan sesuai Peraturan",.4]]
+      .forEach(([u,s])=>add("pendapatan","Lain-lain Pendapatan Daerah yang Sah",u,lain*s));
+    const bel=base*(1.02+r()*0.06);
+    [["Belanja Pegawai",.30],["Belanja Barang dan Jasa",.30],["Belanja Hibah",.05],["Belanja Bantuan Sosial",.01]]
+      .forEach(([u,s])=>add("belanja","Belanja Operasi",u,bel*s*(0.9+r()*0.2)));
+    [["Belanja Modal Tanah",.01],["Belanja Modal Peralatan dan Mesin",.05],["Belanja Modal Gedung dan Bangunan",.07],["Belanja Modal Jalan, Irigasi dan Jaringan",.09],["Belanja Modal Aset Tetap Lainnya",.01]]
+      .forEach(([u,s])=>add("belanja","Belanja Modal",u,bel*s*(0.8+r()*0.4)));
+    add("belanja","Belanja Tidak Terduga","Belanja Tidak Terduga",bel*0.01);
+    (prov?[["Belanja Bagi Hasil",.05],["Belanja Bantuan Keuangan",.05]]:[["Belanja Bantuan Keuangan",.09]])
+      .forEach(([u,s])=>add("belanja","Belanja Transfer",u,bel*s));
+    const penyertaan=base*0.01*(0.5+r());
+    add("pembiayaan","Penerimaan Pembiayaan","Sisa Lebih Perhitungan Anggaran (SiLPA) Tahun Sebelumnya",bel-base+penyertaan);
+    add("pembiayaan","Pengeluaran Pembiayaan","Penyertaan Modal Daerah",penyertaan);
+  });
+  return rows;
+}
+
+/* ---------- Baca CSV dari Google Sheets ---------- */
+function parseCSV(t){
+  const out=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true; else if(c===','){row.push(f);f=""} else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=""} else f+=c}
+  if(f!==""||row.length){row.push(f);out.push(row)}
+  return out.filter(r=>r.some(x=>x.trim()!==""));
+}
+function angka(s){
+  s=String(s??"").replace(/[^\d,.\-]/g,"");if(!s)return 0;
+  if(s.includes(",")&&s.includes("."))s=s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,"");
+  else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,"");
+  else if((s.match(/,/g)||[]).length>1)s=s.replace(/,/g,"");
+  else if(s.includes(","))s=/,\d{3}$/.test(s)?s.replace(",",""):s.replace(",",".");
+  else if(/\.\d{3}$/.test(s))s=s.replace(".","");
+  return parseFloat(s)||0;
+}
+async function muatCSV(url){
+  const res=await fetch(url);if(!res.ok)throw new Error(res.status);
+  const [head,...body]=parseCSV(await res.text());
+  const idx=k=>head.findIndex(h=>h.trim().toLowerCase()===k);
+  const I={t:idx("tahun"),k:idx("kategori"),g:idx("kelompok"),u:idx("uraian"),a:idx("anggaran"),r:idx("realisasi")};
+  return body.map(c=>({tahun:parseInt(c[I.t]),kategori:(c[I.k]||"").trim().toLowerCase(),kelompok:(I.g>=0?c[I.g]:"")?.trim()||"Lainnya",
+    uraian:(c[I.u]||"").trim(),anggaran:angka(c[I.a]),realisasi:angka(c[I.r])})).filter(x=>x.tahun&&KAT[x.kategori]&&x.uraian);
+}
+
+/* ---------- Util ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtRp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
+function fmtS(n){const a=Math.abs(n),o={maximumFractionDigits:2};
+  if(a>=1e12)return "Rp "+(n/1e12).toLocaleString("id-ID",o)+" T";
+  if(a>=1e9)return "Rp "+(n/1e9).toLocaleString("id-ID",o)+" M";
+  if(a>=1e6)return "Rp "+(n/1e6).toLocaleString("id-ID",o)+" Jt";
+  return fmtRp(n)}
+const pct=(r,a)=>a?r/a*100:0;
+const fmtP=p=>p.toLocaleString("id-ID",{maximumFractionDigits:1})+"%";
+const warnaP=p=>p>=90?"var(--good)":p>=75?"var(--accent)":"var(--bad)";
+const sum=(rows,f)=>rows.reduce((s,x)=>s+(+x[f]||0),0);
+const P=id=>PEMDA.find(p=>p.id===id);
+function logo(p,size=56){return `<div class="logo" style="--c:${p.warna};--s:${size}px" title="${esc(p.nama)}"><span>${esc(p.singkat)}</span><img src="${esc(p.logo)}" alt="Logo ${esc(p.nama)}" onerror="this.remove()"></div>`}
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function cssVar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+
+/* ---------- Ringkasan angka ---------- */
+function hitung(rows){
+  const g=k=>rows.filter(x=>x.kategori===k), pb=g("pembiayaan");
+  const sg=x=>/pengeluaran/i.test(x.kelompok)?-1:1, o={};
+  ["anggaran","realisasi"].forEach(f=>{
+    const pend=sum(g("pendapatan"),f)+sum(g("transfer"),f), bel=sum(g("belanja"),f), net=pb.reduce((s,x)=>s+sg(x)*x[f],0);
+    o[f]={pendapatan:pend,transfer:sum(g("transfer"),f),pad:sum(g("pendapatan").filter(x=>/asli/i.test(x.kelompok)),f),
+          belanja:bel,modal:sum(g("belanja").filter(x=>/modal/i.test(x.kelompok)),f),surplus:pend-bel,pembiayaan:net,silpa:pend-bel+net}});
+  return o;
+}
+
+/* ---------- State ---------- */
+let DATA={}, TAHUN=[], state={tahun:null,q:"",sort:{k:null,d:1},indik:"belanja"}, charts=[], lastView="";
+const rowsOf=(id,th=state.tahun)=>(DATA[id]||[]).filter(x=>x.tahun===th);
+
+function chart(el,cfg){
+  if(!el)return;
+  if(!window.Chart){el.parentElement.innerHTML='<p class="empty">Grafik tidak dapat dimuat (periksa koneksi internet).</p>';return}
+  Chart.defaults.color=cssVar("--muted");Chart.defaults.borderColor=cssVar("--line");Chart.defaults.font.family="Segoe UI, Roboto, Arial";
+  charts.push(new Chart(el,cfg));
+}
+const tickRp={callback:v=>fmtS(v).replace("Rp ","")};
+const tipRp={callbacks:{label:c=>`${c.dataset.label||c.label}: ${fmtS(c.raw)}`}};
+
+function yearChips(){return `<div class="chips">${TAHUN.map(t=>`<button class="chip ${t===state.tahun?"on":""}" data-th="${t}">TA ${t}</button>`).join("")}</div>`}
+function yearSelect(){return `<select class="sel" id="thSel">${TAHUN.map(t=>`<option ${t===state.tahun?"selected":""}>${t}</option>`).join("")}</select>`}
+function ring(p,c){const C=2*Math.PI*25,v=Math.min(p,100);return `<div class="ring"><svg width="62" height="62"><circle cx="31" cy="31" r="25" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="31" cy="31" r="25" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-v/100)}" style="transition:stroke-dashoffset 1.1s ease"/></svg><b>${fmtP(p)}</b></div>`}
+function animate(){
+  requestAnimationFrame(()=>{
+    document.querySelectorAll("[data-off]").forEach(c=>c.style.strokeDashoffset=c.dataset.off);
+    document.querySelectorAll("[data-w]").forEach(b=>b.style.width=b.dataset.w);
+    document.querySelectorAll("[data-count]").forEach(el=>{const to=+el.dataset.count,t0=performance.now();
+      const step=t=>{const k=Math.min((t-t0)/900,1),e=1-Math.pow(1-k,3);el.textContent=fmtS(to*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+  });
+}
+function kpi(lbl,val,sub,col,p){return `<div class="kpi" style="--k:${col}"><div class="lbl">${lbl}</div><div class="val" data-count="${val}">${fmtS(val)}</div><div class="sub">${sub}</div>${p!=null?`<div class="bar"><i style="background:${warnaP(p)}" data-w="${Math.min(p,100)}%"></i></div>`:""}</div>`}
+
+/* ---------- Export Excel ---------- */
+function keSheet(rows){return rows.map(x=>({"Tahun":x.tahun,"Kategori":KAT[x.kategori].label,"Kelompok":x.kelompok,"Uraian":x.uraian,
+  "Anggaran (Rp)":x.anggaran,"Realisasi (Rp)":x.realisasi,"Realisasi (%)":+pct(x.realisasi,x.anggaran).toFixed(2)}))}
+function exportXLSX(nama,sheets){
+  const ent=Object.entries(sheets).filter(([,d])=>d.length);
+  if(!ent.length)return toast("Tidak ada data untuk diekspor");
+  if(window.XLSX){
+    const wb=XLSX.utils.book_new();
+    ent.forEach(([n,d])=>{const ws=XLSX.utils.json_to_sheet(d);
+      ws["!cols"]=Object.keys(d[0]).map(k=>({wch:/uraian|pemda/i.test(k)?48:Math.max(k.length+2,18)}));
+      XLSX.utils.book_append_sheet(wb,ws,n.replace(/[\\/?*[\]:]/g,"").slice(0,31))});
+    XLSX.writeFile(wb,nama.replace(/\s+/g,"_")+".xlsx");toast("✅ File Excel berhasil diunduh");
+  }else{
+    const d=ent[0][1],h=Object.keys(d[0]);
+    const csv=[h.join(";"),...d.map(r=>h.map(k=>`"${String(r[k]).replace(/"/g,'""')}"`).join(";"))].join("\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=nama.replace(/\s+/g,"_")+".csv";a.click();
+    toast("Diunduh sebagai CSV (bisa dibuka di Excel)");
+  }
+}
+function exportMenu(items){return `<div class="dd"><button class="btn xl" data-dd>⬇ Export Excel ▾</button><div class="dd-menu">${items.map((it,i)=>`<button data-exp="${i}">${it[0]}<small>${it[1]}</small></button>`).join("")}</div></div>`}
+let EXP=[];
+function bindExport(items){EXP=items}
+
+/* ---------- Halaman: Beranda ---------- */
+function renderHome(){
+  const th=state.tahun, all=PEMDA.map(p=>({p,h:hitung(rowsOf(p.id))}));
+  const tot=f=>all.reduce((s,x)=>s+x.h.realisasi[f],0), totA=f=>all.reduce((s,x)=>s+x.h.anggaran[f],0);
+  const ringkasRows=all.map(({p,h})=>({"Pemda":p.nama,"Tahun":th,"Anggaran Pendapatan":h.anggaran.pendapatan,"Realisasi Pendapatan":h.realisasi.pendapatan,
+    "Anggaran Belanja":h.anggaran.belanja,"Realisasi Belanja":h.realisasi.belanja,"Realisasi Belanja (%)":+pct(h.realisasi.belanja,h.anggaran.belanja).toFixed(2),"Surplus/Defisit":h.realisasi.surplus}));
+  bindExport([
+    [`Ringkasan semua Pemda TA ${th}`,"1 sheet, perbandingan 6 Pemda",()=>exportXLSX(`Ringkasan_Pemda_Kaltara_${th}`,{["Ringkasan "+th]:ringkasRows})],
+    ["Semua data detail semua Pemda","1 sheet per Pemda, semua tahun",()=>exportXLSX("Data_Keuangan_Pemda_Kaltara",Object.fromEntries(PEMDA.map(p=>[p.nama.replace("Kabupaten","Kab."),keSheet(DATA[p.id]||[])])))],
+  ]);
+  $("#app").innerHTML=`
+  <section class="hero"><div class="wrap">
+    <div class="hero-logos">${PEMDA.map((p,i)=>`<a href="#/p/${p.id}" style="animation-delay:${i*.07}s">${logo(p,58)}</a>`).join("")}</div>
+    <h1>Profil Data Keuangan</h1><p>Pemerintah Daerah se-Kalimantan Utara</p>${yearChips()}
+  </div></section>
+  <main class="wrap">
+    ${PEMDA.some(p=>!p.csv)?`<div class="notice">⚠️ Sebagian/semua angka di halaman ini adalah <b>DATA CONTOH</b>. Ganti dengan data asli lewat Google Sheets (lihat bagian PENGATURAN di file index.html).</div>`:""}
+    <div class="kpis">
+      ${kpi("Total Realisasi Pendapatan",tot("pendapatan"),`dari anggaran ${fmtS(totA("pendapatan"))}`,KAT.pendapatan.warna,pct(tot("pendapatan"),totA("pendapatan")))}
+      ${kpi("Total Realisasi Belanja",tot("belanja"),`dari anggaran ${fmtS(totA("belanja"))}`,KAT.belanja.warna,pct(tot("belanja"),totA("belanja")))}
+      ${kpi("Total Pendapatan Transfer",tot("transfer"),`${fmtP(pct(tot("transfer"),tot("pendapatan")))} dari total pendapatan`,KAT.transfer.warna,null)}
+      ${kpi("Total PAD",tot("pad"),`${fmtP(pct(tot("pad"),tot("pendapatan")))} dari total pendapatan`,"#0e7490",null)}
+    </div>
+    <div class="section-head"><h2>Pilih Pemerintah Daerah</h2><input class="search" id="cari" placeholder="Cari Pemda…"></div>
+    <div class="pemda-grid">${all.map(({p,h},i)=>{const pb=pct(h.realisasi.belanja,h.anggaran.belanja);return `
+      <a class="pcard" href="#/p/${p.id}" style="--c:${p.warna};animation-delay:${i*.06}s" data-nm="${esc(p.nama.toLowerCase())}">
+        <div class="top">${logo(p,60)}<div><h4>${esc(p.nama)}</h4><span class="muted" style="font-size:.85rem">📍 ${esc(p.ibukota)}</span></div></div>
+        <div class="stats"><div><span>Pendapatan</span><b>${fmtS(h.realisasi.pendapatan)}</b></div><div><span>Belanja</span><b>${fmtS(h.realisasi.belanja)}</b></div>${ring(pb,p.warna)}</div>
+        <div class="go">Lihat detail data →</div></a>`}).join("")}</div>
+    <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Perbandingan Anggaran & Realisasi TA ${th}</h3>${exportMenu(EXP)}</div>
+      <div class="chart-box"><canvas id="cHome"></canvas></div></div>
+  </main>`;
+  chart($("#cHome"),{type:"bar",data:{labels:PEMDA.map(p=>p.nama.replace("Kabupaten","Kab.").replace("Provinsi ","Prov. ")),
+    datasets:[{label:"Anggaran Pendapatan",data:all.map(x=>x.h.anggaran.pendapatan),backgroundColor:"#1673c455",borderColor:"#1673c4",borderWidth:1,borderRadius:6},
+              {label:"Realisasi Pendapatan",data:all.map(x=>x.h.realisasi.pendapatan),backgroundColor:"#1673c4",borderRadius:6},
+              {label:"Anggaran Belanja",data:all.map(x=>x.h.anggaran.belanja),backgroundColor:"#e8a31755",borderColor:"#e8a317",borderWidth:1,borderRadius:6},
+              {label:"Realisasi Belanja",data:all.map(x=>x.h.realisasi.belanja),backgroundColor:"#e8a317",borderRadius:6}]},
+    options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{y:{ticks:tickRp}},
+      onClick:(e,el)=>{if(el[0])location.hash="#/p/"+PEMDA[el[0].index].id}}});
+  $("#cari").oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".pcard").forEach(c=>c.style.display=c.dataset.nm.includes(q)?"":"none")};
+}
+
+/* ---------- Halaman: Detail Pemda ---------- */
+function renderDetail(id,tab){
+  const p=P(id), rows=rowsOf(id), semua=DATA[id]||[];
+  document.documentElement.style.setProperty("--c",p.warna);
+  const tabLbl=(TABS.find(t=>t[0]===tab)||TABS[0])[1];
+  const rowsTab=tab==="pendapatan"?rows.filter(x=>x.kategori==="pendapatan"||x.kategori==="transfer"):rows.filter(x=>x.kategori===tab);
+  const semuaTab=tab==="pendapatan"?semua.filter(x=>x.kategori==="pendapatan"||x.kategori==="transfer"):semua.filter(x=>x.kategori===tab);
+  const items=[];
+  if(tab!=="ringkasan"){
+    items.push([`Tabel ${tabLbl} TA ${state.tahun}`,"Sesuai filter pencarian yang aktif",()=>exportXLSX(`${p.nama}_${tabLbl}_${state.tahun}`,{[`${tabLbl} ${state.tahun}`]:keSheet(filtered(rowsTab))})]);
+    items.push([`${tabLbl} semua tahun`,"1 sheet per tahun",()=>exportXLSX(`${p.nama}_${tabLbl}_Semua_Tahun`,Object.fromEntries(TAHUN.map(t=>[`${tabLbl} ${t}`,keSheet(semuaTab.filter(x=>x.tahun===t))])))]);
+  }
+  items.push([`Semua kategori TA ${state.tahun}`,"1 sheet per kategori",()=>exportXLSX(`${p.nama}_${state.tahun}`,Object.fromEntries(Object.keys(KAT).map(k=>[KAT[k].label,keSheet(rows.filter(x=>x.kategori===k))])))]);
+  items.push(["Semua data Pemda ini","Semua kategori, semua tahun",()=>exportXLSX(`${p.nama}_Semua_Data`,{"Semua Data":keSheet(semua)})]);
+  bindExport(items);
+
+  $("#app").innerHTML=`
+  <section class="dhead" style="--c:${p.warna}"><div class="wrap">
+    <a class="back" href="#/">← Kembali ke daftar Pemda</a>
+    <div class="row">${logo(p,84)}<div><h1>${esc(p.nama)}</h1><div style="opacity:.85">📍 ${esc(p.ibukota)} · Tahun Anggaran ${state.tahun}</div></div>
+      <div class="right">${yearSelect()}${exportMenu(EXP)}</div></div>
+  </div></section>
+  <div class="wrap" style="--c:${p.warna}">
+    <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>
+    <div id="tabc"></div>
+  </div>`;
+  if(!rows.length){$("#tabc").innerHTML=`<div class="card empty">Belum ada data untuk TA ${state.tahun}.</div>`;return}
+  tab==="ringkasan"?tabRingkasan(p,rows):tabKategori(p,tab,rowsTab);
+}
+
+function tabRingkasan(p,rows){
+  const h=hitung(rows),A=h.anggaran,R=h.realisasi,semua=DATA[p.id]||[];
+  const grpSum=(kat)=>{const m={};rows.filter(x=>kat.includes(x.kategori)).forEach(x=>m[x.kelompok]=(m[x.kelompok]||0)+x.realisasi);return m};
+  const bk=grpSum(["belanja"]),pk=grpSum(["pendapatan","transfer"]);
+  $("#tabc").innerHTML=`
+  <div class="kpis">
+    ${kpi("Realisasi Pendapatan",R.pendapatan,`${fmtP(pct(R.pendapatan,A.pendapatan))} dari ${fmtS(A.pendapatan)}`,KAT.pendapatan.warna,pct(R.pendapatan,A.pendapatan))}
+    ${kpi("Realisasi Belanja",R.belanja,`${fmtP(pct(R.belanja,A.belanja))} dari ${fmtS(A.belanja)}`,KAT.belanja.warna,pct(R.belanja,A.belanja))}
+    ${kpi(R.surplus>=0?"Surplus":"Defisit",Math.abs(R.surplus),"Pendapatan − Belanja",R.surplus>=0?"var(--good)":"var(--bad)",null)}
+    ${kpi("Pembiayaan Netto",R.pembiayaan,"Penerimaan − Pengeluaran Pembiayaan",KAT.pembiayaan.warna,null)}
+    ${kpi("SiLPA",R.silpa,"Sisa Lebih Pembiayaan Anggaran","#0e7490",null)}
+    ${kpi("Kemandirian (PAD/Pendapatan)",R.pad,`${fmtP(pct(R.pad,R.pendapatan))} dari total pendapatan`,"#0891b2",pct(R.pad,R.pendapatan))}
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-head"><h3>Anggaran vs Realisasi</h3><span class="muted" style="font-size:.85rem">Klik batang untuk membuka menu</span></div><div class="chart-box"><canvas id="c1"></canvas></div></div>
+    <div class="card"><div class="card-head"><h3>Tren Realisasi per Tahun</h3></div><div class="chart-box"><canvas id="c2"></canvas></div></div>
+    <div class="card"><div class="card-head"><h3>Komposisi Pendapatan</h3></div><div class="chart-box"><canvas id="c3"></canvas></div></div>
+    <div class="card"><div class="card-head"><h3>Komposisi Belanja</h3></div><div class="chart-box"><canvas id="c4"></canvas></div></div>
+  </div>`;
+  const kats=["pendapatan","transfer","belanja"];
+  chart($("#c1"),{type:"bar",data:{labels:kats.map(k=>KAT[k].label),datasets:[
+    {label:"Anggaran",data:kats.map(k=>A[k]),backgroundColor:kats.map(k=>KAT[k].warna+"55"),borderColor:kats.map(k=>KAT[k].warna),borderWidth:1,borderRadius:8},
+    {label:"Realisasi",data:kats.map(k=>R[k]),backgroundColor:kats.map(k=>KAT[k].warna),borderRadius:8}]},
+    options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{y:{ticks:tickRp}},onClick:(e,el)=>{if(el[0])location.hash=`#/p/${p.id}/${kats[el[0].index]}`}}});
+  const tr=TAHUN.map(t=>hitung(semua.filter(x=>x.tahun===t)).realisasi);
+  chart($("#c2"),{type:"line",data:{labels:TAHUN,datasets:[
+    {label:"Pendapatan",data:tr.map(x=>x.pendapatan),borderColor:KAT.pendapatan.warna,backgroundColor:KAT.pendapatan.warna+"22",fill:true,tension:.35},
+    {label:"Belanja",data:tr.map(x=>x.belanja),borderColor:KAT.belanja.warna,backgroundColor:KAT.belanja.warna+"22",fill:true,tension:.35},
+    {label:"PAD",data:tr.map(x=>x.pad),borderColor:"#0e7490",tension:.35}]},
+    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{tooltip:tipRp},scales:{y:{ticks:tickRp}}}});
+  const pal=["#1673c4","#16a34a","#e8a317","#7c3aed","#0e7490","#be123c","#c2410c"];
+  const dn=(el,m)=>chart(el,{type:"doughnut",data:{labels:Object.keys(m),datasets:[{data:Object.values(m),backgroundColor:pal,borderColor:cssVar("--card"),borderWidth:3}]},
+    options:{maintainAspectRatio:false,cutout:"60%",plugins:{legend:{position:"bottom"},tooltip:{callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return `${c.label}: ${fmtS(c.raw)} (${fmtP(pct(c.raw,t))})`}}}}}});
+  dn($("#c3"),pk);dn($("#c4"),bk);
+}
+
+function filtered(rows){const q=state.q.toLowerCase();return q?rows.filter(x=>(x.uraian+" "+x.kelompok).toLowerCase().includes(q)):rows}
+function tabKategori(p,tab,rows){
+  const lbl=TABS.find(t=>t[0]===tab)[1];
+  $("#tabc").innerHTML=`
+  <div class="card" style="margin-bottom:22px">
+    <div class="toolbar"><h3>Rincian ${lbl} TA ${state.tahun}</h3><div class="sp"></div><input class="search" id="q" placeholder="Cari uraian…" value="${esc(state.q)}"></div>
+    <div class="sum-chips" id="chips"></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th data-s="uraian">Uraian ⇅</th><th class="n" data-s="anggaran">Anggaran ⇅</th><th class="n" data-s="realisasi">Realisasi ⇅</th><th class="n" data-s="p">% ⇅</th><th>Capaian</th>
+    </tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Klik baris untuk melihat tren per tahun. Klik judul kolom untuk mengurutkan.</p>
+  </div>
+  <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Grafik ${lbl} per Uraian</h3></div><div class="chart-box" style="height:${Math.max(300,rows.length*34)}px"><canvas id="cK"></canvas></div></div>`;
+  const draw=()=>{
+    const f=filtered(rows),grp={};
+    f.forEach(x=>(grp[x.kelompok]=grp[x.kelompok]||[]).push(x));
+    const {k,d}=state.sort, val=x=>k==="p"?pct(x.realisasi,x.anggaran):x[k];
+    let html="",no=0;
+    for(const [g,list] of Object.entries(grp)){
+      if(k)list.sort((a,b)=>k==="uraian"?d*a.uraian.localeCompare(b.uraian):d*(val(a)-val(b)));
+      const ga=sum(list,"anggaran"),gr=sum(list,"realisasi"),gp=pct(gr,ga);
+      html+=`<tr class="grp"><td>${esc(g)}</td><td class="n">${fmtRp(ga)}</td><td class="n">${fmtRp(gr)}</td><td class="n">${fmtP(gp)}</td><td></td></tr>`;
+      list.forEach(x=>{const pp=pct(x.realisasi,x.anggaran);html+=`<tr class="item" data-u="${esc(x.uraian)}"><td style="padding-left:26px">${++no}. ${esc(x.uraian)}</td><td class="n">${fmtRp(x.anggaran)}</td><td class="n">${fmtRp(x.realisasi)}</td><td class="n" style="color:${warnaP(pp)};font-weight:700">${fmtP(pp)}</td><td><span class="pbar"><i style="width:${Math.min(pp,100)}%;background:${warnaP(pp)}"></i></span></td></tr>`});
+    }
+    const ta=sum(f,"anggaran"),trr=sum(f,"realisasi");
+    html+=f.length?`<tr class="tot"><td>TOTAL ${lbl.toUpperCase()}</td><td class="n">${fmtRp(ta)}</td><td class="n">${fmtRp(trr)}</td><td class="n">${fmtP(pct(trr,ta))}</td><td></td></tr>`:`<tr><td colspan="5" class="empty">Tidak ada uraian yang cocok.</td></tr>`;
+    $("#tb").innerHTML=html;
+    $("#chips").innerHTML=`<div>Anggaran<b>${fmtS(ta)}</b></div><div>Realisasi<b>${fmtS(trr)}</b></div><div>Capaian<b style="color:${warnaP(pct(trr,ta))}">${fmtP(pct(trr,ta))}</b></div><div>Jumlah uraian<b>${f.length}</b></div>`;
+    document.querySelectorAll("tr.item").forEach(tr=>tr.onclick=()=>modalTren(p,tab,tr.dataset.u));
+  };
+  draw();
+  $("#q").oninput=e=>{state.q=e.target.value;draw()};
+  document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const k=th.dataset.s;state.sort={k,d:state.sort.k===k?-state.sort.d:(k==="uraian"?1:-1)};draw()});
+  const c=KAT[tab].warna;
+  chart($("#cK"),{type:"bar",data:{labels:rows.map(x=>x.uraian.length>42?x.uraian.slice(0,40)+"…":x.uraian),datasets:[
+    {label:"Anggaran",data:rows.map(x=>x.anggaran),backgroundColor:c+"55",borderColor:c,borderWidth:1,borderRadius:5},
+    {label:"Realisasi",data:rows.map(x=>x.realisasi),backgroundColor:c,borderRadius:5}]},
+    options:{indexAxis:"y",maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{x:{ticks:tickRp}},onClick:(e,el)=>{if(el[0])modalTren(p,tab,rows[el[0].index].uraian)}}});
+}
+
+function modalTren(p,tab,uraian){
+  const kat=tab==="pendapatan"?["pendapatan","transfer"]:[tab];
+  const d=TAHUN.map(t=>{const x=(DATA[p.id]||[]).find(r=>r.tahun===t&&kat.includes(r.kategori)&&r.uraian===uraian);return {t,a:x?x.anggaran:0,r:x?x.realisasi:0}});
+  const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="card"><div class="card-head"><div><h3>${esc(uraian)}</h3><span class="muted">${esc(p.nama)} · Tren per tahun</span></div><button class="x" aria-label="Tutup">×</button></div>
+    <div class="chart-box" style="height:260px"><canvas id="cM"></canvas></div>
+    <div class="tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Tahun</th><th class="n">Anggaran</th><th class="n">Realisasi</th><th class="n">%</th></tr></thead>
+    <tbody>${d.map(x=>`<tr><td>${x.t}</td><td class="n">${fmtRp(x.a)}</td><td class="n">${fmtRp(x.r)}</td><td class="n">${fmtP(pct(x.r,x.a))}</td></tr>`).join("")}</tbody></table></div>
+    <div style="margin-top:14px;text-align:right"><button class="btn xl" id="mx">⬇ Export Excel</button></div></div>`;
+  document.body.appendChild(m);
+  const close=()=>{mc&&mc.destroy();m.remove()};
+  m.onclick=e=>{if(e.target===m||e.target.classList.contains("x"))close()};
+  m.querySelector("#mx").onclick=()=>exportXLSX(`${p.nama}_${uraian}`.slice(0,80),{"Tren":d.map(x=>({"Tahun":x.t,"Uraian":uraian,"Anggaran (Rp)":x.a,"Realisasi (Rp)":x.r,"Realisasi (%)":+pct(x.r,x.a).toFixed(2)}))});
+  let mc=null;
+  if(window.Chart){const c=KAT[tab]?.warna||"#1673c4";
+    mc=new Chart(m.querySelector("#cM"),{type:"bar",data:{labels:d.map(x=>x.t),datasets:[{label:"Anggaran",data:d.map(x=>x.a),backgroundColor:c+"55",borderColor:c,borderWidth:1,borderRadius:6},{label:"Realisasi",data:d.map(x=>x.r),backgroundColor:c,borderRadius:6}]},
+      options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{y:{ticks:tickRp}}}})}
+}
+
+/* ---------- Halaman: Perbandingan ---------- */
+const INDIK={
+  belanja:["Realisasi Belanja",h=>h.realisasi.belanja,false],
+  pendapatan:["Realisasi Pendapatan",h=>h.realisasi.pendapatan,false],
+  pad:["Pendapatan Asli Daerah (PAD)",h=>h.realisasi.pad,false],
+  transfer:["Pendapatan Transfer",h=>h.realisasi.transfer,false],
+  modal:["Belanja Modal",h=>h.realisasi.modal,false],
+  pBelanja:["% Realisasi Belanja",h=>pct(h.realisasi.belanja,h.anggaran.belanja),true],
+  pPendapatan:["% Realisasi Pendapatan",h=>pct(h.realisasi.pendapatan,h.anggaran.pendapatan),true],
+  kemandirian:["Rasio Kemandirian (PAD/Pendapatan)",h=>pct(h.realisasi.pad,h.realisasi.pendapatan),true],
+};
+function renderBanding(){
+  const [lbl,fn,isP]=INDIK[state.indik], fv=v=>isP?fmtP(v):fmtS(v);
+  const nilai=PEMDA.map(p=>({p,v:fn(hitung(rowsOf(p.id)))})).sort((a,b)=>b.v-a.v);
+  const tren=PEMDA.map(p=>({p,d:TAHUN.map(t=>fn(hitung((DATA[p.id]||[]).filter(x=>x.tahun===t))))}));
+  bindExport([
+    [`${lbl} TA ${state.tahun}`,"Peringkat semua Pemda",()=>exportXLSX(`Perbandingan_${lbl}_${state.tahun}`,{"Peringkat":nilai.map((x,i)=>({"Peringkat":i+1,"Pemda":x.p.nama,[lbl]:isP?+x.v.toFixed(2):x.v}))})],
+    [`${lbl} semua tahun`,"Tabel tren per Pemda",()=>exportXLSX(`Tren_${lbl}`,{"Tren":tren.map(x=>Object.assign({"Pemda":x.p.nama},Object.fromEntries(TAHUN.map((t,i)=>[String(t),isP?+x.d[i].toFixed(2):x.d[i]]))))})],
+  ]);
+  const max=Math.max(...nilai.map(x=>x.v),1);
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Perbandingan Antar Pemda</h1><p>Bandingkan indikator keuangan Pemda se-Kalimantan Utara</p>${yearChips()}</div></section>
+  <main class="wrap">
+    <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
+      <div class="card-head"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Indikator:</b>
+        <select class="sel" id="ind">${Object.entries(INDIK).map(([k,v])=>`<option value="${k}" ${k===state.indik?"selected":""}>${v[0]}</option>`).join("")}</select></div>${exportMenu(EXP)}</div>
+      <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Pemda</th><th class="n">${esc(lbl)} (TA ${state.tahun})</th><th style="width:40%"></th></tr></thead><tbody>
+      ${nilai.map((x,i)=>`<tr class="item" onclick="location.hash='#/p/${x.p.id}'"><td><b>${i+1}</b></td><td><div style="display:flex;align-items:center;gap:10px">${logo(x.p,34)}${esc(x.p.nama)}</div></td><td class="n"><b>${fv(x.v)}</b></td>
+        <td><div class="bar" style="height:10px;margin:0"><i style="background:${x.p.warna}" data-w="${x.v/max*100}%"></i></div></td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Tren ${esc(lbl)} per Tahun</h3></div><div class="chart-box" style="height:380px"><canvas id="cB"></canvas></div></div>
+  </main>`;
+  $("#ind").onchange=e=>{state.indik=e.target.value;render()};
+  chart($("#cB"),{type:"line",data:{labels:TAHUN,datasets:tren.map(x=>({label:x.p.nama,data:x.d,borderColor:x.p.warna,backgroundColor:x.p.warna,tension:.3,pointRadius:4}))},
+    options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fv(c.raw)}`}}},
+      scales:{y:{ticks:{callback:v=>isP?v+"%":fmtS(v).replace("Rp ","")}}}}});
+}
+
+/* ---------- Router & event global ---------- */
+function render(){
+  charts.forEach(c=>c.destroy());charts=[];
+  const h=location.hash.replace(/^#\/?/,"").split("/");
+  let view="home";
+  if(h[0]==="p"&&P(h[1])){view="p/"+h[1];renderDetail(h[1],TABS.some(t=>t[0]===h[2])?h[2]:"ringkasan")}
+  else if(h[0]==="banding"){view="banding";renderBanding()}
+  else renderHome();
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(view==="banding"?"banding":view==="home"?"home":"")));
+  if(view!==lastView){window.scrollTo({top:0});state.q="";state.sort={k:null,d:1}}
+  lastView=view;animate();
+}
+window.addEventListener("hashchange",()=>{state.q="";state.sort={k:null,d:1};render()});
+document.addEventListener("click",e=>{
+  const chip=e.target.closest("[data-th]");if(chip){state.tahun=+chip.dataset.th;render();return}
+  const ddb=e.target.closest("[data-dd]");
+  document.querySelectorAll(".dd.open").forEach(d=>{if(!ddb||d!==ddb.parentElement)d.classList.remove("open")});
+  if(ddb){ddb.parentElement.classList.toggle("open");return}
+  const ex=e.target.closest("[data-exp]");if(ex){EXP[+ex.dataset.exp][2]();ex.closest(".dd").classList.remove("open")}
+});
+document.addEventListener("change",e=>{if(e.target.id==="thSel"){state.tahun=+e.target.value;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".modal")?.click()});
+
+function setTheme(t){document.documentElement.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem("tema",t)}catch(_){}}
+$("#themeBtn").onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");render()};
+try{setTheme(localStorage.getItem("tema")||"light")}catch(_){setTheme("light")}
+$("#yr").textContent=new Date().getFullYear();
+
+/* ---------- Mulai ---------- */
+(async()=>{
+  await Promise.all(PEMDA.map(async p=>{
+    if(p.csv){try{DATA[p.id]=await muatCSV(p.csv);return}catch(err){console.warn("Gagal memuat CSV",p.nama,err);p.csv=""}}
+    DATA[p.id]=buatDataContoh(p);
+  }));
+  TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
+  state.tahun=TAHUN[TAHUN.length-1];
+  render();
+})();
+</script>
+</body>
+</html>
