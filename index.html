@@ -147,26 +147,6 @@ tr.tot td{font-weight:800;background:var(--hover)}
 @keyframes sp{to{transform:rotate(360deg)}}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0 40px}
 tr.sub td{font-weight:700;background:var(--hover)}
-/* Pencarian */
-mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
-.cari-btn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.25)!important;border-radius:9px!important;padding:7px 12px!important}
-.cari-btn kbd{background:rgba(255,255,255,.2);border-radius:4px;padding:0 6px;font-size:.75rem}
-.palet{place-items:start center;padding-top:9vh}
-.pbox{background:var(--card);width:min(680px,100%);border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.35);overflow:hidden;animation:up .2s both}
-.pin{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
-.pin input{flex:1;border:0;background:none;font-size:1.05rem;outline:none;color:var(--text)}
-.pres{max-height:56vh;overflow:auto;padding:6px}
-.psec{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);padding:10px 12px 4px;font-weight:700}
-.pit{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;cursor:pointer}
-.pit small{display:block;color:var(--muted);font-size:.78rem}
-.pit.on{background:var(--hover);outline:2px solid var(--primary2)}
-.pit .pic{width:26px;text-align:center;font-size:1.1rem}
-.pit.pall{display:block;text-align:center;color:var(--primary2);font-weight:600;margin-top:4px}
-.pfoot{display:flex;gap:16px;flex-wrap:wrap;padding:9px 16px;border-top:1px solid var(--line);font-size:.75rem;color:var(--muted)}
-kbd{font-family:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;margin-right:3px;font-size:.75rem}
-.bigsearch{display:flex;gap:10px;max-width:640px;margin:22px auto 0}
-.bigsearch input{flex:1;padding:13px 16px;border-radius:12px;border:0;font-size:1rem;color:#16212e}
-@media (max-width:560px){.cari-btn kbd{display:none}}
 /* Rasio */
 .kat{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.78rem;font-weight:700;color:var(--w);background:color-mix(in srgb,var(--w) 14%,transparent);white-space:nowrap}
 .kat small{font-weight:500;opacity:.8}
@@ -228,7 +208,6 @@ body.locked #login{display:grid}
   <div class="wrap">
     <a class="brand" href="#/"><span class="dot">Rp</span><span>Profil Data Keuangan<small>Pemda se-Kalimantan Utara</small></span></a>
     <nav class="nav">
-      <button class="cari-btn" id="cariBtn" title="Cari (tekan / atau Ctrl+K)">🔍 Cari <kbd>/</kbd></button>
       <a href="#/" data-nav="home">Beranda</a>
       <a href="#/banding" data-nav="banding">Perbandingan</a>
       <a href="#/rasio" data-nav="rasio">Rasio</a>
@@ -797,108 +776,6 @@ function renderNeraca(){
     options:{maintainAspectRatio:false,plugins:{tooltip:tipRp},scales:{x:{stacked:true},y:{stacked:true,ticks:tickRp}}}});
 }
 
-/* ---------- Pencarian ---------- */
-let pendingQ=null;
-function pergi(hash,q){pendingQ=q||null;if(location.hash===hash){state.q=q||"";render()}else location.hash=hash}
-const norm=s=>String(s).toLowerCase();
-function cocok(teks,q){const t=norm(teks);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w))}
-function sorot(teks,q){let s=esc(teks);norm(q).split(/\s+/).filter(w=>w.length>1).forEach(w=>{s=s.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>")});return s}
-const LABEL_KAT=k=>k==="neraca"?"Neraca":KAT[k]?KAT[k].label:k;
-function semuaBaris(){
-  const out=[];
-  PEMDA.forEach(p=>{
-    (DATA[p.id]||[]).forEach(x=>{if(x.kategori!=="koreksi")out.push({p,tahun:x.tahun,sumber:"LRA",kategori:x.kategori,kelompok:x.kelompok,uraian:x.uraian,anggaran:x.anggaran,realisasi:x.realisasi})});
-    (NERACA[p.id]||[]).forEach(x=>out.push({p,tahun:x.tahun,sumber:"Neraca",kategori:"neraca",kelompok:x.kelompok,uraian:x.uraian,anggaran:null,realisasi:x.nilai}));
-  });
-  return out;
-}
-const MENU=[["Beranda","#/","🏠"],["Perbandingan Antar Pemda","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"]];
-
-/* Kotak pencarian cepat */
-function bukaCari(){
-  if($(".palet"))return;
-  const m=document.createElement("div");m.className="modal palet";
-  m.innerHTML=`<div class="pbox"><div class="pin"><span>🔍</span><input id="pq" placeholder="Cari Pemda, menu, rasio, atau uraian (mis. belanja pegawai, DAU, kas)…" autocomplete="off"><kbd>Esc</kbd></div><div class="pres" id="pres"></div>
-    <div class="pfoot"><span><kbd>↑</kbd><kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> buka</span><span><kbd>/</kbd> atau <kbd>Ctrl K</kbd> untuk membuka pencarian</span></div></div>`;
-  document.body.appendChild(m);
-  const inp=$("#pq"); let items=[], aktif=0;
-  const tutup=()=>m.remove();
-  m.onclick=e=>{if(e.target===m)tutup()};
-  const gambar=()=>{
-    const q=inp.value.trim(), th=state.tahun; items=[]; let html="";
-    const sek=(judul,arr)=>{if(!arr.length)return;html+=`<div class="psec">${judul}</div>`;arr.forEach(a=>{a.i=items.length;items.push(a);html+=`<div class="pit" data-i="${a.i}">${a.html}</div>`})};
-    if(!q){
-      sek("Menu",MENU.map(([n,h,ic])=>({go:()=>pergi(h),html:`<span class="pic">${ic}</span><b>${n}</b>`})));
-      sek("Pemerintah Daerah",PEMDA.map(p=>({go:()=>pergi("#/p/"+p.id),html:`${logo(p,26)}<b>${esc(p.nama)}</b>`})));
-    }else{
-      sek("Menu",MENU.filter(m=>cocok(m[0],q)).map(([n,h,ic])=>({go:()=>pergi(h),html:`<span class="pic">${ic}</span><b>${sorot(n,q)}</b>`})));
-      sek("Pemerintah Daerah",PEMDA.filter(p=>cocok(p.nama+" "+p.ibukota+" "+p.singkat,q)).map(p=>({go:()=>pergi("#/p/"+p.id),html:`${logo(p,26)}<div><b>${sorot(p.nama,q)}</b><small>📍 ${esc(p.ibukota)}</small></div>`})));
-      sek("Rasio Keuangan",RASIO.filter(r=>cocok(r.nama+" "+r.pendek+" "+r.rumus,q)).map(r=>({go:()=>{state.rasio=r.id;pergi("#/rasio")},html:`<span class="pic">📐</span><div><b>${sorot(r.nama,q)}</b><small>${esc(r.rumus)}</small></div>`})));
-      const grup={};
-      semuaBaris().filter(x=>cocok(x.uraian+" "+x.kelompok+" "+LABEL_KAT(x.kategori),q)).forEach(x=>{const k=x.sumber+"|"+x.kategori+"|"+x.uraian;(grup[k]=grup[k]||[]).push(x)});
-      const ur=Object.values(grup).sort((a,b)=>b.length-a.length).slice(0,8);
-      sek("Uraian Anggaran & Neraca",ur.map(g=>{const x=g[0],pemda=new Set(g.map(y=>y.p.id)).size,ini=g.filter(y=>y.tahun===th);
-        const tot=ini.reduce((s,y)=>s+y.realisasi,0);
-        return {go:()=>pergi("#/cari/"+encodeURIComponent(x.uraian)),html:`<span class="pic">${x.sumber==="Neraca"?"📑":"📄"}</span><div><b>${sorot(x.uraian,q)}</b><small>${LABEL_KAT(x.kategori)} · ${esc(x.kelompok)} · ada di ${pemda} Pemda${ini.length?` · total ${x.sumber==="Neraca"?"31 Des":"realisasi"} ${th}: ${fmtS(tot)}`:""}</small></div>`}}));
-      items.push({go:()=>pergi("#/cari/"+encodeURIComponent(q)),i:items.length});
-      html+=`<div class="pit pall" data-i="${items.length-1}">🔎 Lihat semua hasil untuk “<b>${esc(q)}</b>” →</div>`;
-    }
-    $("#pres").innerHTML=html||`<div class="empty">Tidak ada hasil.</div>`;
-    aktif=Math.min(aktif,items.length-1);sorotAktif();
-    document.querySelectorAll(".pit").forEach(el=>{el.onclick=()=>{tutup();items[+el.dataset.i].go()};el.onmouseenter=()=>{aktif=+el.dataset.i;sorotAktif()}});
-  };
-  const sorotAktif=()=>document.querySelectorAll(".pit").forEach(el=>{const on=+el.dataset.i===aktif;el.classList.toggle("on",on);if(on)el.scrollIntoView({block:"nearest"})});
-  inp.oninput=()=>{aktif=0;gambar()};
-  inp.onkeydown=e=>{
-    if(e.key==="ArrowDown"){e.preventDefault();aktif=Math.min(aktif+1,items.length-1);sorotAktif()}
-    else if(e.key==="ArrowUp"){e.preventDefault();aktif=Math.max(aktif-1,0);sorotAktif()}
-    else if(e.key==="Enter"){e.preventDefault();if(items[aktif]){tutup();items[aktif].go()}}
-    else if(e.key==="Escape"){tutup()}
-  };
-  gambar();inp.focus();
-}
-
-/* Halaman hasil pencarian */
-function renderCari(q){
-  state.cari=state.cari||{tahun:"",sumber:""};
-  const F=state.cari;
-  const semua=q?semuaBaris().filter(x=>cocok(x.p.nama+" "+x.uraian+" "+x.kelompok+" "+LABEL_KAT(x.kategori),q)):[];
-  const hasil=semua.filter(x=>(!F.tahun||x.tahun===+F.tahun)&&(!F.sumber||x.sumber===F.sumber))
-    .sort((a,b)=>b.tahun-a.tahun||a.uraian.localeCompare(b.uraian)||PEMDA.indexOf(a.p)-PEMDA.indexOf(b.p));
-  const thList=[...new Set(semua.map(x=>x.tahun))].sort((a,b)=>b-a);
-  bindExport([[`Hasil pencarian “${q}”`,`${hasil.length} baris sesuai filter`,()=>exportXLSX(`Pencarian_${q}`.slice(0,60),{"Hasil":hasil.map(x=>({"Pemda":x.p.nama,"Tahun":x.tahun,"Sumber":x.sumber,"Kategori":LABEL_KAT(x.kategori),"Kelompok":x.kelompok,"Uraian":x.uraian,"Anggaran (Rp)":x.anggaran??"","Realisasi / Nilai (Rp)":x.realisasi,"Realisasi (%)":x.anggaran?+pct(x.realisasi,x.anggaran).toFixed(2):""}))})]]);
-  const MAX=400;
-  $("#app").innerHTML=`
-  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Pencarian Data</h1><p>Cari uraian pendapatan, belanja, pembiayaan, dan neraca di semua Pemda</p>
-    <form id="fcari" class="bigsearch"><input id="qbig" value="${esc(q)}" placeholder="mis. belanja pegawai, dana alokasi umum, piutang, kas…"><button class="btn xl" type="submit">Cari</button></form></div></section>
-  <main class="wrap">
-    <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
-      ${!q?`<div class="empty">Ketik kata kunci di atas untuk mulai mencari.<br><small>Contoh: <a href="#/cari/belanja%20pegawai">belanja pegawai</a> · <a href="#/cari/dana%20alokasi%20umum">dana alokasi umum</a> · <a href="#/cari/pajak">pajak</a> · <a href="#/cari/kas">kas</a></small></div>`:`
-      <div class="toolbar">
-        <h3>${hasil.length.toLocaleString("id-ID")} hasil untuk “${esc(q)}”</h3><div class="sp"></div>
-        <select class="sel" id="fth"><option value="">Semua tahun</option>${thList.map(t=>`<option ${+F.tahun===t?"selected":""}>${t}</option>`).join("")}</select>
-        <select class="sel" id="fsb"><option value="">LRA & Neraca</option><option ${F.sumber==="LRA"?"selected":""}>LRA</option><option ${F.sumber==="Neraca"?"selected":""}>Neraca</option></select>
-        ${exportMenu(EXP)}
-      </div>
-      ${hasil.length?`<div class="tbl-wrap"><table><thead><tr><th>Pemda</th><th>Tahun</th><th>Kategori</th><th>Uraian</th><th class="n">Anggaran</th><th class="n">Realisasi / Nilai</th><th class="n">%</th></tr></thead><tbody>
-        ${hasil.slice(0,MAX).map((x,i)=>{const pp=x.anggaran?pct(x.realisasi,x.anggaran):null;return `<tr class="item" data-r="${i}"><td><div style="display:flex;align-items:center;gap:8px">${logo(x.p,24)}${esc(x.p.id==="kaltara"?"Prov. Kaltara":x.p.nama.replace(/^Kabupaten /,"Kab. "))}</div></td>
-          <td>${x.tahun}</td><td><span class="kat" style="--w:${x.sumber==="Neraca"?"#0e7490":KAT[x.kategori].warna}">${LABEL_KAT(x.kategori)}</span></td>
-          <td>${sorot(x.uraian,q)}<br><small class="muted">${esc(x.kelompok)}</small></td><td class="n">${x.anggaran==null?"–":fmtRp(x.anggaran)}</td><td class="n">${fmtRp(x.realisasi)}</td>
-          <td class="n" style="color:${pp==null?"var(--muted)":warnaP(pp)};font-weight:700">${pp==null?"–":fmtP(pp)}</td></tr>`}).join("")}
-      </tbody></table></div>${hasil.length>MAX?`<p class="muted" style="margin-top:10px;font-size:.85rem">Menampilkan ${MAX} dari ${hasil.length} hasil. Persempit pencarian atau gunakan filter; export Excel tetap berisi semua hasil.</p>`:""}
-      <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Klik baris untuk membuka data tersebut di halaman Pemda.</p>`
-      :`<div class="empty">Tidak ada data yang cocok. Coba kata kunci lain.</div>`}`}
-    </div>
-  </main>`;
-  $("#fcari").onsubmit=e=>{e.preventDefault();const v=$("#qbig").value.trim();location.hash="#/cari/"+encodeURIComponent(v)};
-  if(q){
-    $("#fth").onchange=e=>{F.tahun=e.target.value;render()};
-    $("#fsb").onchange=e=>{F.sumber=e.target.value;render()};
-    document.querySelectorAll("tr[data-r]").forEach(tr=>tr.onclick=()=>{const x=hasil[+tr.dataset.r];state.tahun=x.tahun;
-      pergi(`#/p/${x.p.id}/${x.sumber==="Neraca"?"neraca":x.kategori}`,x.sumber==="Neraca"?"":x.uraian)});
-  }else $("#qbig").focus();
-}
-
 /* ---------- Halaman: Perbandingan ---------- */
 const INDIK={
   belanja:["Realisasi Belanja",h=>h.realisasi.belanja,false],
@@ -948,13 +825,12 @@ function render(){
   else if(h[0]==="banding"){view="banding";renderBanding()}
   else if(h[0]==="rasio"){view="rasio";renderRasio()}
   else if(h[0]==="neraca"){view="neraca";renderNeraca()}
-  else if(h[0]==="cari"){view="cari";renderCari(decodeURIComponent(h.slice(1).join("/")||"").trim())}
   else renderHome();
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","home"].includes(view)?view:"")));
-  if(view!==lastView){window.scrollTo({top:0})}
+  if(view!==lastView){window.scrollTo({top:0});state.q="";state.sort={k:null,d:1}}
   lastView=view;animate();
 }
-window.addEventListener("hashchange",()=>{state.q=pendingQ||"";pendingQ=null;state.sort={k:null,d:1};render()});
+window.addEventListener("hashchange",()=>{state.q="";state.sort={k:null,d:1};render()});
 document.addEventListener("click",e=>{
   const thn=e.target.closest("[data-thn]");if(thn){state.tahun=+thn.dataset.thn;render();return}
   const chip=e.target.closest("[data-th]");if(chip){state.tahun=+chip.dataset.th;render();return}
@@ -964,13 +840,7 @@ document.addEventListener("click",e=>{
   const ex=e.target.closest("[data-exp]");if(ex){EXP[+ex.dataset.exp][2]();ex.closest(".dd").classList.remove("open")}
 });
 document.addEventListener("change",e=>{if(e.target.id==="thSel"){state.tahun=+e.target.value;render()}});
-document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"){document.querySelector(".modal")?.click();return}
-  if(document.body.classList.contains("locked")||!sudahMulai)return;
-  const ketik=/input|textarea|select/i.test(document.activeElement?.tagName||"");
-  if((e.key==="k"&&(e.ctrlKey||e.metaKey))||(e.key==="/"&&!ketik)){e.preventDefault();bukaCari()}
-});
-$("#cariBtn").onclick=()=>{if(sudahMulai)bukaCari()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".modal")?.click()});
 
 function setTheme(t){document.documentElement.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem("tema",t)}catch(_){}}
 $("#themeBtn").onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");render()};
