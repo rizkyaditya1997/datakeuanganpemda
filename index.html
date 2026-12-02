@@ -51,7 +51,10 @@ button,select,input{font:inherit;color:inherit}
 /* Logo */
 .logo{--s:56px;width:var(--s);height:var(--s);border-radius:50%;position:relative;flex:none;background:var(--c,#0b4f8a);
       display:grid;place-items:center;color:#fff;font-weight:800;font-size:calc(var(--s)*.28);box-shadow:0 3px 10px rgba(0,0,0,.18);overflow:hidden;border:2px solid #fff}
-.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:8%}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s}
+.logo.img{background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+.logo.img span{visibility:hidden}
+.logo.img img{opacity:1;filter:drop-shadow(0 3px 5px rgba(0,0,0,.25))}
 
 /* Cards / layout */
 .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:22px;animation:up .4s both}
@@ -301,7 +304,7 @@ const fmtP=p=>p.toLocaleString("id-ID",{maximumFractionDigits:1})+"%";
 const warnaP=p=>p>=90?"var(--good)":p>=75?"var(--accent)":"var(--bad)";
 const sum=(rows,f)=>rows.reduce((s,x)=>s+(+x[f]||0),0);
 const P=id=>PEMDA.find(p=>p.id===id);
-function logo(p,size=56){return `<div class="logo" style="--c:${p.warna};--s:${size}px" title="${esc(p.nama)}"><span>${esc(p.singkat)}</span><img src="${esc(p.logo)}" alt="Logo ${esc(p.nama)}" onerror="this.remove()"></div>`}
+function logo(p,size=56){return `<div class="logo" style="--c:${p.warna};--s:${size}px" title="${esc(p.nama)}"><span>${esc(p.singkat)}</span><img src="${esc(p.logo)}" alt="Logo ${esc(p.nama)}" onload="this.parentNode.classList.add('img')" onerror="this.remove()"></div>`}
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function cssVar(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 
