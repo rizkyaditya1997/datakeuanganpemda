@@ -143,10 +143,43 @@ tr.tot td{font-weight:800;background:var(--hover)}
 .spin{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--primary2);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:12px}
 @keyframes sp{to{transform:rotate(360deg)}}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0 40px}
+
+/* Login */
+body.locked .topbar,body.locked #app,body.locked footer{display:none}
+#login{display:none;min-height:100vh;place-items:center;padding:20px;
+       background:radial-gradient(circle at 20% 0%,#1d6fb8 0,#0b3d6b 55%,#082a4a 100%)}
+body.locked #login{display:grid}
+.lbox{background:var(--card);width:min(400px,100%);border-radius:20px;padding:34px 30px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:up .5s both;text-align:center}
+.lbox .logos{display:flex;justify-content:center;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.lbox h2{font-size:1.4rem;margin-bottom:2px}
+.lbox p{color:var(--muted);font-size:.9rem;margin-bottom:22px}
+.fld{text-align:left;margin-bottom:14px}
+.fld label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+.fld .in{position:relative}
+.fld input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.fld input:focus{outline:2px solid var(--primary2);border-color:transparent}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;font-size:1.05rem}
+.lbtn{width:100%;padding:13px;border:0;border-radius:10px;background:#0b4f8a;color:#fff;font-weight:700;cursor:pointer;margin-top:6px;transition:.2s}
+.lbtn:hover{background:#1673c4}
+.lerr{color:var(--bad);font-size:.88rem;min-height:1.3em;margin-top:10px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @media (max-width:560px){.grid2{grid-template-columns:1fr}.pemda-grid{grid-template-columns:1fr}.search{min-width:0;width:100%}.brand small{display:none}}
 </style>
 </head>
-<body>
+<body class="locked">
+
+<div id="login">
+  <form class="lbox" id="lform" autocomplete="on">
+    <div class="logos" id="llogos"></div>
+    <h2>Profil Data Keuangan</h2>
+    <p>Pemerintah Daerah se-Kalimantan Utara<br>Silakan masuk untuk melanjutkan</p>
+    <div class="fld"><label for="lu">Username</label><div class="in"><input id="lu" autocomplete="username" required autofocus></div></div>
+    <div class="fld"><label for="lp">Password</label><div class="in"><input id="lp" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" title="Lihat password">👁</button></div></div>
+    <button class="lbtn" type="submit">Masuk</button>
+    <div class="lerr" id="lerr"></div>
+  </form>
+</div>
 
 <header class="topbar">
   <div class="wrap">
@@ -155,6 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0 40px
       <a href="#/" data-nav="home">Beranda</a>
       <a href="#/banding" data-nav="banding">Perbandingan</a>
       <button id="themeBtn" title="Mode gelap/terang">🌙</button>
+      <button id="logoutBtn" title="Keluar">⎋ Keluar</button>
     </nav>
   </div>
 </header>
@@ -565,8 +599,30 @@ $("#themeBtn").onclick=()=>{setTheme(document.documentElement.dataset.theme==="d
 try{setTheme(localStorage.getItem("tema")||"light")}catch(_){setTheme("light")}
 $("#yr").textContent=new Date().getFullYear();
 
+/* ---------- Login ----------
+   Username & password disimpan dalam bentuk kode acak (hash SHA-256),
+   bukan teks asli. Untuk mengganti, minta dibuatkan hash baru. */
+const LOGIN_HASH="829317c58e3810b2d20ace8b3749f30ece88893725e3115bba31361aa24e6071";
+async function sha256(t){
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const sesi={get:()=>{try{return sessionStorage.getItem("masuk")}catch(_){return null}},
+            set:v=>{try{v?sessionStorage.setItem("masuk",v):sessionStorage.removeItem("masuk")}catch(_){}}};
+$("#llogos").innerHTML=PEMDA.map(p=>logo(p,40)).join("");
+$("#eye").onclick=()=>{const i=$("#lp");i.type=i.type==="password"?"text":"password"};
+$("#lform").onsubmit=async e=>{
+  e.preventDefault();
+  const h=await sha256($("#lu").value.trim()+":"+$("#lp").value);
+  if(h===LOGIN_HASH){sesi.set(h);document.body.classList.remove("locked");mulai()}
+  else{$("#lerr").textContent="Username atau password salah.";const f=$("#lform");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake");$("#lp").value="";$("#lp").focus()}
+};
+$("#logoutBtn").onclick=()=>{sesi.set(null);location.hash="";location.reload()};
+
 /* ---------- Mulai ---------- */
-(async()=>{
+let sudahMulai=false;
+async function mulai(){
+  if(sudahMulai)return;sudahMulai=true;
   await Promise.all(PEMDA.map(async p=>{
     if(p.csv){try{DATA[p.id]=await muatCSV(p.csv);return}catch(err){console.warn("Gagal memuat CSV",p.nama,err);p.csv=""}}
     DATA[p.id]=buatDataContoh(p);
@@ -574,7 +630,8 @@ $("#yr").textContent=new Date().getFullYear();
   TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
   state.tahun=TAHUN[TAHUN.length-1];
   render();
-})();
+}
+if(sesi.get()===LOGIN_HASH){document.body.classList.remove("locked");mulai()}
 </script>
 </body>
 </html>
