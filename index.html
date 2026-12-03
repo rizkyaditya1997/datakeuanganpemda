@@ -1098,9 +1098,18 @@ function aiKonteks(q){
   pp.forEach(p=>tt.forEach(t=>rowsOf(p.id,t).forEach(x=>L.push([p.nama,t,x.kategori,x.kelompok,x.uraian,jt(x.anggaran),jt(x.realisasi)].join(";")))));
   return L.join("\n");
 }
+/* Pengetahuan tambahan untuk AI: file data/pengetahuan_ai.md (bisa diedit langsung di GitHub) */
+let AI_PENGETAHUAN=null;
+async function aiMuatPengetahuan(){
+  if(AI_PENGETAHUAN!==null)return;
+  try{const r=await fetch("data/pengetahuan_ai.md",{cache:"no-cache"});AI_PENGETAHUAN=r.ok?(await r.text()).slice(0,20000):""}catch(e){AI_PENGETAHUAN=""}
+}
 function aiSistem(q){
   return `Anda adalah asisten analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara".
-Jawab dalam Bahasa Indonesia yang jelas dan ringkas. Gunakan HANYA data di bawah. Jika data tidak tersedia, katakan terus terang; jangan mengarang angka.
+Jawab dalam Bahasa Indonesia yang jelas dan ringkas. Gunakan HANYA data dan catatan pengetahuan di bawah. Jika informasi tidak tersedia, katakan terus terang; jangan mengarang angka atau fakta.
+Pertanyaan tentang web ini, pemiliknya, cara pakai, atau istilah: jawab dari bagian "PENGETAHUAN TENTANG WEB".
+Jika pengguna menanyakan tahun yang datanya belum ada, sebutkan data terbaru yang tersedia (beserta tahunnya) sebagai gantinya.
+${AI_PENGETAHUAN?`\n## PENGETAHUAN TENTANG WEB (ditulis pemilik web)\n${AI_PENGETAHUAN}\n`:""}
 Tulis nilai uang dalam format Indonesia (contoh: Rp 1,23 triliun atau Rp 456,7 miliar). Data LRA dalam juta Rupiah.
 Sumber data keuangan: LHP BPK atas LKPD (audited). "Transfer" di LRA = transfer bagi hasil/bantuan keuangan KELUAR ke daerah lain; "transfer_masuk" = pendapatan transfer dari pusat/provinsi.
 Surplus = pendapatan − belanja − transfer keluar. SiLPA = surplus + pembiayaan neto (+ koreksi).
@@ -1133,7 +1142,7 @@ function aiRender(){
 async function aiTanya(q){
   q=q.trim();if(!q||aiSibuk)return;
   AI_RIWAYAT.push({role:"user",text:q});aiSibuk=true;aiRender();
-  try{
+  try{await aiMuatPengetahuan();
     const msgs=AI_RIWAYAT.filter(m=>!m.err).map(m=>({role:m.role,text:m.text}));
     const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:aiSistem(q),messages:msgs})});
     const j=await res.json().catch(()=>({}));
