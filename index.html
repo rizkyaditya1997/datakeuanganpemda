@@ -73,6 +73,11 @@ button,select,input{font:inherit;color:inherit}
 .kpi{background:var(--card);border-radius:14px;padding:18px;box-shadow:var(--shadow);border-top:4px solid var(--k,var(--primary2));animation:up .4s both}
 .kpi .lbl{color:var(--muted);font-size:.85rem}
 .kpi .val{font-size:1.45rem;font-weight:800;margin:4px 0}
+.fmt-penuh .kpis{grid-template-columns:repeat(auto-fill,minmax(262px,1fr))}
+.fmt-penuh .kpi .val{font-size:1.06rem;letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fmt-btn{font-size:.78rem !important;border:1px solid rgba(255,255,255,.35) !important;border-radius:8px;padding:5px 8px !important;font-variant-numeric:tabular-nums}
+.pcard .stats .sl{display:grid;gap:5px}.pcard .stats .sl div{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pcard .stats .sl b{font-size:.86rem;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.pcard .stats .sl span{white-space:nowrap}
 .kpi .sub{font-size:.8rem;color:var(--muted)}
 .bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;border-radius:9px;width:0;transition:width 1s ease}
@@ -88,7 +93,7 @@ button,select,input{font:inherit;color:inherit}
 .pcard:hover{transform:translateY(-5px);border-color:var(--c);box-shadow:0 14px 34px rgba(15,35,60,.16)}
 .pcard .top{display:flex;align-items:center;gap:14px}
 .pcard h4{font-size:1.05rem;line-height:1.3}
-.pcard .stats{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.pcard .stats{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
 .pcard .stats b{display:block;font-size:1.02rem}
 .pcard .stats span{font-size:.78rem;color:var(--muted)}
 .pcard .go{font-size:.85rem;color:var(--primary2);font-weight:600}
@@ -179,9 +184,9 @@ table.heat td.hc.na{background:transparent;color:var(--muted);font-weight:400;cu
 .pp .ph{display:flex;align-items:center;gap:4mm;background:linear-gradient(135deg,#0b3d6b,var(--c));color:#fff;border-radius:3mm;padding:4mm 5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pp .ph .logo{--s:16mm !important;flex-shrink:0}.pp .ph h1{font-size:15pt;margin:0;line-height:1.15}.pp .ph .sub{opacity:.9;font-size:8.5pt}
 .pp .ph .rt{margin-left:auto;text-align:right;font-size:8pt}.pp .ph .rt b{font-size:11pt}
-.pp .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:2.5mm}
+.pp .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}
 .pp .k{border:1px solid var(--l);border-top:2.5px solid var(--w);border-radius:2mm;padding:2mm 2.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pp .k .l{color:var(--m);font-size:7.3pt}.pp .k .v{font-size:11.5pt;font-weight:800;margin:.5mm 0}.pp .k .s{font-size:7.2pt;color:var(--m)}
+.pp .k .l{color:var(--m);font-size:7.3pt}.pp .k .v{font-size:11pt;font-weight:800;margin:.5mm 0;font-variant-numeric:tabular-nums}.pp .k .s{font-size:7.2pt;color:var(--m)}
 .pp .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 .pp table{width:100%;border-collapse:collapse;font-size:7.4pt}.pp th,.pp td{padding:.6mm 1.2mm;border-bottom:1px solid var(--l);text-align:left}
 .pp th{color:var(--m);font-weight:600;font-size:7.2pt;background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -366,6 +371,7 @@ body.locked #login{display:grid}
         </div>
       </div>
       <a href="#/profil" data-nav="profil">Profil Daerah</a>
+      <button id="fmtBtn" title="Ganti format angka: lengkap sampai sen ↔ ringkas (T/M/Jt)"></button>
       <button id="themeBtn" title="Mode gelap/terang">🌙</button>
       <div class="nd akun" data-grp="akun">
         <button class="nd-btn" id="akunBtn" aria-haspopup="true" aria-expanded="false"><span class="av" id="akunAv">👤</span><span id="akunNm">Akun</span> <span class="car">▾</span></button>
@@ -405,7 +411,14 @@ const PEMDA = [
 /* LOGIN AKUN (Firebase Authentication). Tempel konfigurasi dari Firebase Console →
    Project settings → Your apps → Web app → "firebaseConfig". Selama masih null,
    web memakai login lama (username + password tunggal). */
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDizC-pd8qLDjqNvp2Fr6ftba72845KtEU",
+  authDomain: "datakeuanganpemda.firebaseapp.com",
+  projectId: "datakeuanganpemda",
+  storageBucket: "datakeuanganpemda.firebasestorage.app",
+  messagingSenderId: "468011715885",
+  appId: "1:468011715885:web:c045c3d94dc64e6d0d17a4"
+};
 /* Domain email yang boleh mendaftar & masuk */
 const DOMAIN_IZIN = ["bpkp.go.id"];
 /* Tanya AI: isi dengan alamat Cloudflare Worker Anda, contoh
@@ -465,8 +478,12 @@ function bacaWorkbookLHP(sheets){ // sheets: {namaSheet: aoa}
 /* ---------- Util ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtRp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
-function fmtS(n){const a=Math.abs(n),o={maximumFractionDigits:2};
+const fmtRp=n=>FMT_PENUH?fmtRp2(n):"Rp "+Math.round(n).toLocaleString("id-ID");
+/* Format angka: lengkap (sampai sen) atau ringkas (T/M/Jt). Pilihan disimpan di browser. */
+let FMT_PENUH=(()=>{try{return localStorage.getItem("fmtPenuh")!=="0"}catch(_){return true}})();
+const fmtRp2=n=>"Rp "+(+n||0).toLocaleString("id-ID",{minimumFractionDigits:2,maximumFractionDigits:2});
+function fmtS(n){return FMT_PENUH?fmtRp2(n):fmtK(n)}
+function fmtK(n){const a=Math.abs(n),o={maximumFractionDigits:2};
   if(a>=1e12)return "Rp "+(n/1e12).toLocaleString("id-ID",o)+" T";
   if(a>=1e9)return "Rp "+(n/1e9).toLocaleString("id-ID",o)+" M";
   if(a>=1e6)return "Rp "+(n/1e6).toLocaleString("id-ID",o)+" Jt";
@@ -506,7 +523,7 @@ function chart(el,cfg){
   Chart.defaults.color=cssVar("--muted");Chart.defaults.borderColor=cssVar("--line");Chart.defaults.font.family="Segoe UI, Roboto, Arial";
   charts.push(new Chart(el,cfg));
 }
-const tickRp={callback:v=>fmtS(v).replace("Rp ","")};
+const tickRp={callback:v=>fmtK(v).replace("Rp ","")};
 const tipRp={callbacks:{label:c=>`${c.dataset.label||c.label}: ${fmtS(c.raw)}`}};
 
 function yearChips(){return `<div class="chips">${TAHUN.map(t=>`<button class="chip ${t===state.tahun?"on":""}" data-th="${t}">TA ${t}</button>`).join("")}</div>`}
@@ -550,7 +567,7 @@ function renderHome(){
   const th=state.tahun, all=PEMDA.map(p=>({p,h:hitung(rowsOf(p.id)),ada:adaData(p.id)})), ada=all.filter(x=>x.ada);
   const tot=f=>ada.reduce((s,x)=>s+x.h.realisasi[f],0), totA=f=>ada.reduce((s,x)=>s+x.h.anggaran[f],0);
   const ringkasRows=ada.map(({p,h})=>({"Pemda":p.nama,"Tahun":th,"Anggaran Pendapatan":h.anggaran.pendapatan,"Realisasi Pendapatan":h.realisasi.pendapatan,
-    "Anggaran Belanja":h.anggaran.belanja,"Realisasi Belanja":h.realisasi.belanja,"Realisasi Belanja (%)":+pct(h.realisasi.belanja,h.anggaran.belanja).toFixed(2),"Anggaran Transfer":h.anggaran.transfer,"Realisasi Transfer":h.realisasi.transfer,"Surplus/Defisit":h.realisasi.surplus}));
+    "Total APBD (Anggaran Belanja Daerah)":h.anggaran.belanjaTransfer,"Anggaran Belanja":h.anggaran.belanja,"Realisasi Belanja":h.realisasi.belanja,"Realisasi Belanja (%)":+pct(h.realisasi.belanja,h.anggaran.belanja).toFixed(2),"Anggaran Transfer":h.anggaran.transfer,"Realisasi Transfer":h.realisasi.transfer,"Surplus/Defisit":h.realisasi.surplus}));
   bindExport([
     [`Ringkasan semua Pemda TA ${th}`,"1 sheet, perbandingan antar Pemda",()=>exportXLSX(`Ringkasan_Pemda_Kaltara_${th}`,{["Ringkasan "+th]:ringkasRows})],
     ["Semua data detail semua Pemda","1 sheet per Pemda, semua tahun",()=>exportXLSX("Data_Keuangan_Pemda_Kaltara",Object.fromEntries(PEMDA.filter(p=>(DATA[p.id]||[]).length).map(p=>[p.nama.replace("Kabupaten","Kab."),keSheet(DATA[p.id])])))],
@@ -563,6 +580,7 @@ function renderHome(){
   <main class="wrap">
     <div class="notice">📑 Sumber data: <b>LHP BPK atas LKPD (audited)</b>. Data tersedia untuk ${ada.length} dari ${PEMDA.length} Pemda pada TA ${th}.</div>
     <div class="kpis">
+      ${kpi(`Total APBD ${ada.length} Pemda`,totA("belanjaTransfer"),`Belanja daerah (termasuk transfer) yang dianggarkan · realisasi ${fmtP(pct(tot("belanjaTransfer"),totA("belanjaTransfer")))}`,"#7c3aed",pct(tot("belanjaTransfer"),totA("belanjaTransfer")))}
       ${kpi("Total Realisasi Pendapatan",tot("pendapatan"),`dari anggaran ${fmtS(totA("pendapatan"))}`,KAT.pendapatan.warna,pct(tot("pendapatan"),totA("pendapatan")))}
       ${kpi("Total Realisasi Belanja",tot("belanja"),`dari anggaran ${fmtS(totA("belanja"))}`,KAT.belanja.warna,pct(tot("belanja"),totA("belanja")))}
       ${kpi("Total Pendapatan Transfer",tot("trMasuk"),`${fmtP(pct(tot("trMasuk"),tot("pendapatan")))} dari total pendapatan`,KAT.transfer.warna,null)}
@@ -572,7 +590,7 @@ function renderHome(){
     <div class="pemda-grid">${all.map(({p,h,ada},i)=>{const pb=pct(h.realisasi.belanja,h.anggaran.belanja);return `
       <a class="pcard" href="#/p/${p.id}" style="--c:${p.warna};animation-delay:${i*.06}s" data-nm="${esc(p.nama.toLowerCase())}">
         <div class="top">${logo(p,60)}<div><h4>${esc(p.nama)}</h4><span class="muted" style="font-size:.85rem">📍 ${esc(p.ibukota)}</span></div></div>
-        ${ada?`<div class="stats"><div><span>Pendapatan</span><b>${fmtS(h.realisasi.pendapatan)}</b></div><div><span>Belanja</span><b>${fmtS(h.realisasi.belanja)}</b></div>${ring(pb,p.warna)}</div>
+        ${ada?`<div class="stats"><div class="sl"><div><span>Total APBD</span><b>${fmtS(h.anggaran.belanjaTransfer)}</b></div><div><span>Pendapatan</span><b>${fmtS(h.realisasi.pendapatan)}</b></div><div><span>Belanja</span><b>${fmtS(h.realisasi.belanjaTransfer)}</b></div></div>${ring(pb,p.warna)}</div>
         <div class="go">Lihat detail data →</div>`:`<div class="muted" style="padding:14px 0">⏳ Data TA ${th} belum tersedia</div>`}</a>`}).join("")}</div>
     <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Perbandingan Anggaran & Realisasi TA ${th}</h3>${exportMenu(EXP)}</div>
       <div class="chart-box"><canvas id="cHome"></canvas></div></div>
@@ -628,6 +646,7 @@ function tabRingkasan(p,rows){
   const bk=grpSum(["belanja"]),pk=grpSum(["pendapatan"]);
   $("#tabc").innerHTML=`
   <div class="kpis">
+    ${kpi("Total APBD",A.belanjaTransfer,`Belanja daerah dianggarkan · pendapatan dianggarkan ${fmtS(A.pendapatan)} · realisasi ${fmtP(pct(R.belanjaTransfer,A.belanjaTransfer))}`,"#7c3aed",pct(R.belanjaTransfer,A.belanjaTransfer))}
     ${kpi("Realisasi Pendapatan",R.pendapatan,`${fmtP(pct(R.pendapatan,A.pendapatan))} dari ${fmtS(A.pendapatan)}`,KAT.pendapatan.warna,pct(R.pendapatan,A.pendapatan))}
     ${kpi("Realisasi Belanja",R.belanja,`${fmtP(pct(R.belanja,A.belanja))} dari ${fmtS(A.belanja)}`,KAT.belanja.warna,pct(R.belanja,A.belanja))}
     ${kpi("Realisasi Transfer",R.transfer,A.transfer?`${fmtP(pct(R.transfer,A.transfer))} dari ${fmtS(A.transfer)}`:"Bagi hasil ke daerah lain",KAT.transfer.warna,A.transfer?pct(R.transfer,A.transfer):null)}
@@ -959,7 +978,7 @@ const SINONIM=[
   ["penduduk","populasi","jiwa","warga","kependudukan"],["pdrb","produk domestik","ekonomi","perekonomian"],["pertumbuhan ekonomi","pe","laju ekonomi"],
   ["luas","wilayah","km"],["kecamatan","desa","kelurahan","administrasi"],["kepadatan","padat"],
   ["gaji","pegawai","tunjangan","asn"],["dau","dana alokasi umum"],["dak","dana alokasi khusus"],["dbh","bagi hasil"],["pad","pendapatan asli daerah"],
-  ["silpa","sisa lebih"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan","proksi infrastruktur"],["risiko","peringatan","early warning","ews","rawan","prioritas"],["likuiditas","rasio lancar","lancar"],["opini","wtp","wdp","bpk","audit"],["spip","pengendalian intern","maturitas"],["apip","inspektorat","kapabilitas","iacm"],["tindak lanjut","rekomendasi","tl"],["tata kelola","governance"],
+  ["silpa","sisa lebih"],["apbd","total apbd","pagu","anggaran belanja daerah"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan","proksi infrastruktur"],["risiko","peringatan","early warning","ews","rawan","prioritas"],["likuiditas","rasio lancar","lancar"],["opini","wtp","wdp","bpk","audit"],["spip","pengendalian intern","maturitas"],["apip","inspektorat","kapabilitas","iacm"],["tindak lanjut","rekomendasi","tl"],["tata kelola","governance"],
   ["gedung","bangunan"],["kendaraan","peralatan","mesin"],["kas","uang","bank"],["piutang","tagihan"],["aset","aktiva","harta"],["ekuitas","modal bersih"],
   ["desa","dana desa","ke desa"],["hibah"],["pajak"],["retribusi"],["kemandirian","mandiri","ketergantungan"],["penyerapan","serapan","realisasi"],
   ["belanja modal","investasi","capex"],["transfer","bantuan keuangan"],["insentif","dana insentif"],
@@ -1111,6 +1130,7 @@ function renderCari(q){
 
 /* ---------- Halaman: Perbandingan ---------- */
 const INDIK={
+  apbd:["Total APBD (anggaran belanja daerah)",h=>h.anggaran.belanjaTransfer,false],
   belanja:["Realisasi Belanja",h=>h.realisasi.belanja,false],
   pendapatan:["Realisasi Pendapatan",h=>h.realisasi.pendapatan,false],
   pad:["Pendapatan Asli Daerah (PAD)",h=>h.realisasi.pad,false],
@@ -1256,9 +1276,10 @@ function aiKonteks(q){
   const pemdaDisebut=PEMDA.filter(p=>[p.nama,p.id,p.nama.replace(/^(Kabupaten|Kota|Provinsi) /,""),p.singkat].some(n=>nq.includes(norm(n)))||(p.id==="kaltara"&&/provinsi|pemprov|kaltara/.test(nq)));
   const tahunDisebut=TAHUN.filter(t=>nq.includes(String(t)));
   L.push("## RINGKASAN LRA (juta Rp; A=anggaran, R=realisasi)");
-  L.push("pemda;tahun;pend_A;pend_R;PAD_R;transfer_masuk_R;belanja_A;belanja_R;belanja_pegawai_R;belanja_modal_R;transfer_keluar_R;surplus_R;pembiayaan_neto_R;SiLPA_R");
+  L.push("Total APBD = anggaran belanja daerah (belanja + transfer) = kolom APBD.");
+  L.push("pemda;tahun;APBD;pend_A;pend_R;PAD_R;transfer_masuk_R;belanja_A;belanja_R;belanja_pegawai_R;belanja_modal_R;transfer_keluar_R;surplus_R;pembiayaan_neto_R;SiLPA_R");
   PEMDA.forEach(p=>TAHUN.forEach(t=>{const r=rowsOf(p.id,t);if(!r.length)return;const h=hitung(r),a=h.anggaran,z=h.realisasi;
-    L.push([p.nama,t,jt(a.pendapatan),jt(z.pendapatan),jt(z.pad),jt(z.trMasuk),jt(a.belanja),jt(z.belanja),jt(z.pegawai),jt(z.modal),jt(z.transfer),jt(z.surplus),jt(z.pembiayaan),jt(z.silpa)].join(";"))}));
+    L.push([p.nama,t,jt(a.belanjaTransfer),jt(a.pendapatan),jt(z.pendapatan),jt(z.pad),jt(z.trMasuk),jt(a.belanja),jt(z.belanja),jt(z.pegawai),jt(z.modal),jt(z.transfer),jt(z.surplus),jt(z.pembiayaan),jt(z.silpa)].join(";"))}));
   L.push("\n## RASIO KEUANGAN (%)");
   const rr=TAHUN.flatMap(t=>rasioRows(t));
   if(rr.length){const ks=Object.keys(rr[0]);L.push(ks.join(";"));rr.forEach(o=>L.push(ks.map(k=>o[k]).join(";")))}
@@ -1588,22 +1609,25 @@ function halamanProfil(p,t){
     <div class="ph">${logo(p,60)}<div><h1>${esc(nm)}</h1><div class="sub">Profil Keuangan & Pengawasan · Tahun Anggaran ${t} · Ibu kota: ${esc(p.ibukota)}</div></div>
       <div class="rt">Opini BPK TA ${t}<br><b>${op||"–"}</b>${wtpBeruntun(p.id)?`<br>WTP ${wtpBeruntun(p.id)}× berturut-turut`:""}</div></div>
     <div class="kp">
+      ${kpi("Total APBD",fmtS(A.belanjaTransfer),`belanja daerah dianggarkan · realisasi ${fmtP(pct(R.belanjaTransfer,A.belanjaTransfer)||0)}`,"#7c3aed")}
       ${kpi("Pendapatan",fmtS(R.pendapatan),`${fmtP(pct(R.pendapatan,A.pendapatan)||0)} dari anggaran ${fmtS(A.pendapatan)}`,"#1673c4")}
       ${kpi("Belanja + transfer",fmtS(R.belanjaTransfer),`serapan ${fmtP(pct(R.belanjaTransfer,A.belanjaTransfer)||0)} dari ${fmtS(A.belanjaTransfer)}`,"#e8a317")}
       ${kpi("PAD",fmtS(R.pad),`${fmtP(pct(R.pad,R.pendapatan)||0)} dari pendapatan`,"#16a34a")}
       ${kpi(R.surplus>=0?"Surplus riil":"Defisit riil",fmtS(Math.abs(R.surplus)),`pembiayaan neto ${fmtS(R.pembiayaan)}`,R.surplus>=0?"#0e7490":"#dc2626")}
-      ${kpi("SiLPA akhir",fmtS(R.silpa),`${fmtP(pct(R.silpa,R.belanjaTransfer)||0)} dari belanja`,"#7c3aed")}
+      ${kpi("SiLPA akhir",fmtS(R.silpa),`${fmtP(pct(R.silpa,R.belanjaTransfer)||0)} dari belanja`,"#0f766e")}
     </div>
-    <div class="two">
+    <div class="${FMT_PENUH?"":"two"}">
       <div><h2>Tren ${thn.length} tahun (realisasi)</h2><table><thead><tr><th></th>${thn.map(x=>`<th class="n">${x}</th>`).join("")}</tr></thead><tbody>
         ${[["Pendapatan","pendapatan"],["PAD","pad"],["Transfer masuk","trMasuk"],["Belanja","belanja"],["– Pegawai","pegawai"],["– Modal","modal"],["SiLPA akhir","silpa"]].map(([l,k])=>`<tr><td>${l}</td>${thn.map(x=>`<td class="n">${fmtS(HH[x][k])}</td>`).join("")}</tr>`).join("")}
       </tbody></table></div>
-      <div><h2>Struktur TA ${t}</h2>
+      ${FMT_PENUH?`</div><div class="two"><div><h2>Struktur TA ${t}</h2>
         <b>Pendapatan</b>${bar([["PAD",R.pad,"#16a34a"],["Transfer",R.trMasuk,"#1673c4"],["Lainnya",lainPend,"#94a3b8"]])}
         <div style="height:1.5mm"></div><b>Belanja (di luar transfer)</b>${bar([["Pegawai",R.pegawai,"#dc2626"],["Modal",R.modal,"#16a34a"],["Barang/jasa & lainnya",lainBel,"#e8a317"]])}
-        ${N?`<div style="height:1.5mm"></div><b>Neraca 31 Des ${t}</b><table style="margin-top:1mm"><tr><td>Total aset</td><td class="n">${fmtS(N.aset)}</td><td>Kas</td><td class="n">${fmtS(N.kas)}</td></tr><tr><td>Kewajiban</td><td class="n">${fmtS(N.kew)}</td><td>Piutang</td><td class="n">${fmtS(N.piutang)}</td></tr><tr><td>Ekuitas</td><td class="n">${fmtS(N.ekuitas)}</td><td>Aset tetap</td><td class="n">${fmtS(N.tetap)}</td></tr></table>`:""}
-      </div>
-    </div>
+        </div>${N?`<div><h2>Neraca 31 Des ${t}</h2><table><tr><td>Total aset</td><td class="n">${fmtS(N.aset)}</td><td>Kas</td><td class="n">${fmtS(N.kas)}</td></tr><tr><td>Kewajiban</td><td class="n">${fmtS(N.kew)}</td><td>Piutang</td><td class="n">${fmtS(N.piutang)}</td></tr><tr><td>Ekuitas</td><td class="n">${fmtS(N.ekuitas)}</td><td>Aset tetap</td><td class="n">${fmtS(N.tetap)}</td></tr></table></div>`:""}</div>`:`<div><h2>Struktur TA ${t}</h2>
+        <b>Pendapatan</b>${bar([["PAD",R.pad,"#16a34a"],["Transfer",R.trMasuk,"#1673c4"],["Lainnya",lainPend,"#94a3b8"]])}
+        <div style="height:1.5mm"></div><b>Belanja (di luar transfer)</b>${bar([["Pegawai",R.pegawai,"#dc2626"],["Modal",R.modal,"#16a34a"],["Barang/jasa & lainnya",lainBel,"#e8a317"]])}
+        ${N?`<div style="height:1.5mm"></div><b>Neraca 31 Des ${t}</b><table style="margin-top:1mm"><tr><td>Total aset</td><td class="n">${fmtS(N.aset)}</td><td>Kas</td><td class="n">${fmtS(N.kas)}</td></tr><tr><td>Kewajiban</td><td class="n">${fmtS(N.kew)}</td><td>Piutang</td><td class="n">${fmtS(N.piutang)}</td></tr><tr><td>Ekuitas</td><td class="n">${fmtS(N.ekuitas)}</td><td>Aset tetap</td><td class="n">${fmtS(N.tetap)}</td></tr></table>`:""}</div>
+    </div>`}
     <div class="two">
       <div><h2>Rasio keuangan TA ${t}</h2><table><tbody>${RASIO.map(x=>{const v=nilaiRasio(p.id,x,t),k=kategori(x,v);return `<tr><td>${esc(x.nama)}</td><td class="n"><b>${v==null?"–":fmtP(v)}</b></td><td>${k?`<span class="dot" style="--w:${k.warna}"></span>${esc(k.label)}`:""}</td></tr>`}).join("")}</tbody></table></div>
       <div><h2>Peringatan dini TA ${t}</h2>
@@ -1654,6 +1678,9 @@ function renderCetak(id){
   $("#btnCetak").onclick=()=>{const lama=document.title;document.title=judul;window.print();setTimeout(()=>document.title=lama,1000)};
 }
 
+function setFmtBtn(){const b=$("#fmtBtn");if(b){b.innerHTML=FMT_PENUH?"<b>1.234,56</b>":"<b>1,2 M</b>";b.classList.add("fmt-btn")}document.body.classList.toggle("fmt-penuh",FMT_PENUH)}
+setFmtBtn();
+$("#fmtBtn").onclick=()=>{FMT_PENUH=!FMT_PENUH;try{localStorage.setItem("fmtPenuh",FMT_PENUH?"1":"0")}catch(_){}setFmtBtn();toast(FMT_PENUH?"🔢 Angka ditampilkan lengkap sampai sen":"🔢 Angka ditampilkan ringkas (T/M/Jt)");render()};
 /* ---------- Router & event global ---------- */
 function render(){
   charts.forEach(c=>c.destroy());charts=[];
