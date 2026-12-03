@@ -834,8 +834,35 @@ function renderNeraca(){
 let pendingQ=null;
 function pergi(hash,q){pendingQ=q||null;if(location.hash===hash){state.q=q||"";render()}else location.hash=hash}
 const norm=s=>String(s).toLowerCase();
-function cocok(teks,q){const t=norm(teks);return norm(q).split(/\s+/).filter(Boolean).every(w=>t.includes(w))}
-function sorot(teks,q){let s=esc(teks);norm(q).split(/\s+/).filter(w=>w.length>1).forEach(w=>{s=s.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>")});return s}
+/* ---- Pencarian pintar: sinonim, kata dasar, abaikan kata umum ---- */
+const SINONIM=[
+  ["miskin","kemiskinan","penduduk miskin"],["pengangguran","penganggur","tpt","menganggur","kerja"],["ipm","pembangunan manusia","indeks pembangunan"],
+  ["penduduk","populasi","jiwa","warga","kependudukan"],["pdrb","produk domestik","ekonomi","perekonomian"],["pertumbuhan ekonomi","pe","laju ekonomi"],
+  ["luas","wilayah","km"],["kecamatan","desa","kelurahan","administrasi"],["kepadatan","padat"],
+  ["gaji","pegawai","tunjangan","asn"],["dau","dana alokasi umum"],["dak","dana alokasi khusus"],["dbh","bagi hasil"],["pad","pendapatan asli daerah"],
+  ["silpa","sisa lebih"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan"],
+  ["gedung","bangunan"],["kendaraan","peralatan","mesin"],["kas","uang","bank"],["piutang","tagihan"],["aset","aktiva","harta"],["ekuitas","modal bersih"],
+  ["desa","dana desa","ke desa"],["hibah"],["pajak"],["retribusi"],["kemandirian","mandiri","ketergantungan"],["penyerapan","serapan","realisasi"],
+  ["belanja modal","investasi","capex"],["transfer","bantuan keuangan"],["insentif","dana insentif"],
+];
+const STOP=new Set(["data","di","dan","yang","untuk","dari","ke","pada","berapa","apa","mana","tahun","ta","nilai","jumlah","total","angka","pemda","daerah","kab","kabupaten","kota","prov","provinsi","se","per","atau","dengan","the","tertinggi","terendah","terbesar","terkecil","paling"]);
+function akar(w){let r=w;
+  if(/^(ke|pe|per|pen|pem|peng|penge)\w+an$/.test(r)&&r.length>7)r=r.replace(/^(penge|peng|pem|pen|per|pe|ke)/,"").replace(/an$/,"");
+  else if(/an$/.test(r)&&r.length>6)r=r.replace(/an$/,"");
+  return r.replace(/(nya|lah)$/,"")}
+function varian(w){const v=new Set([w]),a=akar(w);if(a.length>=3)v.add(a);
+  SINONIM.forEach(g=>{if(g.some(x=>x===w||x===a||(w.length>=4&&x.startsWith(w))))g.forEach(x=>v.add(x))});return [...v]}
+function uraiQ(q){
+  const n=norm(q).replace(/[“”"',.?!()]/g," "), tahun=[], pemda=[];
+  let sisa=n.replace(/\b(19|20)\d{2}\b/g,m=>{tahun.push(+m);return " "});
+  PEMDA.forEach(p=>{const nm=[p.nama.replace(/^(kabupaten|kota|provinsi) /i,""),p.singkat,p.id==="kaltara"?"kalimantan utara":"",p.id==="kaltara"?"kaltara":""].map(norm).filter(Boolean);
+    nm.forEach(x=>{if(x.length>2&&sisa.includes(x)){pemda.push(p.id);sisa=sisa.replace(x," ")}})});
+  const kata=sisa.split(/\s+/).filter(w=>w&&!STOP.has(w)&&w.length>1);
+  return {kata,tahun:[...new Set(tahun)],pemda:[...new Set(pemda)]};
+}
+function cocok(teks,q){const t=norm(teks),Q=typeof q==="string"?uraiQ(q):q;
+  if(!Q.kata.length)return false;return Q.kata.every(w=>varian(w).some(v=>t.includes(v)))}
+function sorot(teks,q){let s=esc(teks);uraiQ(q).kata.flatMap(varian).filter(w=>w.length>1).sort((a,b)=>b.length-a.length).forEach(w=>{s=s.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>")});return s}
 const LABEL_KAT=k=>k==="neraca"?"Neraca":KAT[k]?KAT[k].label:k;
 function semuaBaris(){
   const out=[];
@@ -866,6 +893,8 @@ function bukaCari(){
     }else{
       sek("Menu",MENU.filter(m=>cocok(m[0],q)).map(([n,h,ic])=>({go:()=>pergi(h),html:`<span class="pic">${ic}</span><b>${sorot(n,q)}</b>`})));
       sek("Pemerintah Daerah",PEMDA.filter(p=>cocok(p.nama+" "+p.ibukota+" "+p.singkat,q)).map(p=>({go:()=>pergi("#/p/"+p.id),html:`${logo(p,26)}<div><b>${sorot(p.nama,q)}</b><small>📍 ${esc(p.ibukota)}</small></div>`})));
+      const PI=edisiAktif&&profilLengkap(edisiAktif);
+      if(PI)sek("Profil Daerah (BPS)",Object.values(PI.D).filter(x=>cocok(x.label+" "+x.kode+" "+x.ket+" profil bps",q)).slice(0,6).map(x=>({go:()=>pergi("#/profil"),html:`<span class="pic">🗺️</span><div><b>${sorot(x.label,q)}</b><small>${esc(x.satuan)} · data ${x.tahun}</small></div>`})));
       sek("Rasio Keuangan",RASIO.filter(r=>cocok(r.nama+" "+r.pendek+" "+r.rumus,q)).map(r=>({go:()=>{state.rasio=r.id;pergi("#/rasio")},html:`<span class="pic">📐</span><div><b>${sorot(r.nama,q)}</b><small>${esc(r.rumus)}</small></div>`})));
       const grup={};
       semuaBaris().filter(x=>cocok(x.uraian+" "+x.kelompok+" "+LABEL_KAT(x.kategori),q)).forEach(x=>{const k=x.sumber+"|"+x.kategori+"|"+x.uraian;(grup[k]=grup[k]||[]).push(x)});
@@ -891,24 +920,48 @@ function bukaCari(){
   gambar();inp.focus();
 }
 
+/* Indikator (BPS, rasio, ringkasan keuangan) yang cocok dengan kata kunci */
+function cariIndikator(Q){
+  const out=[], th=Q.tahun.find(t=>TAHUN.includes(t))||state.tahun;
+  const P=edisiAktif&&profilLengkap(edisiAktif);
+  if(P)Object.values(P.D).forEach(x=>{if(cocok(x.label+" "+x.kode+" "+x.ket+" "+x.satuan+" profil bps statistik",Q))
+    out.push({jenis:"Profil Daerah (BPS)",ikon:"🗺️",label:x.label,sub:`${x.satuan}${x.ket?" · "+x.ket:""} · data ${x.tahun}`,val:x.val,d:DES[x.kode]??2,fmt:"n",go:"#/profil"})});
+  RASIO.forEach(r=>{if(cocok(r.nama+" "+r.pendek+" "+r.rumus+" rasio",Q)){const val={};PEMDA.forEach(p=>val[p.id]=adaData(p.id,th)?nilaiRasio(p.id,r,th):null);
+    out.push({jenis:"Rasio Keuangan",ikon:"📐",label:r.nama,sub:`${r.rumus} · TA ${th}`,val,d:2,fmt:"p",go:"#/rasio|"+r.id})}});
+  Object.entries(INDIK).forEach(([k,[lbl,fn]])=>{if(cocok(lbl+" realisasi",Q)){const val={};PEMDA.forEach(p=>{const r=rowsOf(p.id,th);val[p.id]=r.length?fn(hitung(r)):null});
+    out.push({jenis:"Nilai Keuangan",ikon:"📊",label:lbl,sub:`Realisasi TA ${th}`,val,fmt:"rp",go:"#/banding",k})}});
+  return out;
+}
+function kartuIndikator(IND,Q){
+  if(!IND.length)return "";
+  const pp=Q.pemda.length?PEMDA.filter(p=>Q.pemda.includes(p.id)):PEMDA;
+  const f=(x,v)=>v==null?"–":x.fmt==="p"?fmtP(v):x.fmt==="rp"?fmtS(v):fmtN(v,x.d);
+  return `<div style="margin-bottom:22px"><h3 style="margin-bottom:10px">📌 Indikator yang cocok (${IND.length})</h3><div class="tbl-wrap"><table class="ptbl"><thead><tr><th>Indikator</th>${pp.map(p=>`<th class="n" style="text-align:center"><img src="${esc(p.logo)}" alt="" onerror="this.remove()">${esc(namaPendek(p))}</th>`).join("")}</tr></thead><tbody>
+  ${IND.map(x=>`<tr class="item" data-goind="${x.go}"><td><span class="pic">${x.ikon}</span> <b>${esc(x.label)}</b><br><small class="muted">${esc(x.jenis)} · ${esc(x.sub)}</small></td>${pp.map(p=>`<td class="n">${f(x,x.val[p.id])}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div><p class="muted" style="font-size:.8rem;margin-top:6px">Klik baris untuk membuka menu terkait.</p></div>`;
+}
+
 /* Halaman hasil pencarian */
 function renderCari(q){
   state.cari=state.cari||{tahun:"",sumber:""};
   const F=state.cari;
-  const semua=q?semuaBaris().filter(x=>cocok(x.p.nama+" "+x.uraian+" "+x.kelompok+" "+LABEL_KAT(x.kategori),q)):[];
+  const Q=q?uraiQ(q):{kata:[],tahun:[],pemda:[]};
+  const semua=q&&(Q.kata.length||Q.pemda.length||Q.tahun.length)?semuaBaris().filter(x=>(!Q.pemda.length||Q.pemda.includes(x.p.id))&&(!Q.tahun.length||Q.tahun.includes(x.tahun))&&(!Q.kata.length||cocok(x.uraian+" "+x.kelompok+" "+LABEL_KAT(x.kategori),Q))):[];
+  const IND=q?cariIndikator(Q):[];
   const hasil=semua.filter(x=>(!F.tahun||x.tahun===+F.tahun)&&(!F.sumber||x.sumber===F.sumber))
     .sort((a,b)=>b.tahun-a.tahun||a.uraian.localeCompare(b.uraian)||PEMDA.indexOf(a.p)-PEMDA.indexOf(b.p));
   const thList=[...new Set(semua.map(x=>x.tahun))].sort((a,b)=>b-a);
   bindExport([[`Hasil pencarian “${q}”`,`${hasil.length} baris sesuai filter`,()=>exportXLSX(`Pencarian_${q}`.slice(0,60),{"Hasil":hasil.map(x=>({"Pemda":x.p.nama,"Tahun":x.tahun,"Sumber":x.sumber,"Kategori":LABEL_KAT(x.kategori),"Kelompok":x.kelompok,"Uraian":x.uraian,"Anggaran (Rp)":x.anggaran??"","Realisasi / Nilai (Rp)":x.realisasi,"Realisasi (%)":x.anggaran?+pct(x.realisasi,x.anggaran).toFixed(2):""}))})]]);
   const MAX=400;
   $("#app").innerHTML=`
-  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Pencarian Data</h1><p>Cari uraian pendapatan, belanja, pembiayaan, dan neraca di semua Pemda</p>
-    <form id="fcari" class="bigsearch"><input id="qbig" value="${esc(q)}" placeholder="mis. belanja pegawai, dana alokasi umum, piutang, kas…"><button class="btn xl" type="submit">Cari</button></form></div></section>
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Pencarian Data</h1><p>Cari pos anggaran, neraca, rasio, dan data BPS. Bisa sebut nama Pemda dan tahun, misalnya “belanja pegawai nunukan 2024”</p>
+    <form id="fcari" class="bigsearch"><input id="qbig" value="${esc(q)}" placeholder="mis. kemiskinan, belanja pegawai tarakan 2024, DAU, kas…"><button class="btn xl" type="submit">Cari</button></form></div></section>
   <main class="wrap">
     <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
-      ${!q?`<div class="empty">Ketik kata kunci di atas untuk mulai mencari.<br><small>Contoh: <a href="#/cari/belanja%20pegawai">belanja pegawai</a> · <a href="#/cari/dana%20alokasi%20umum">dana alokasi umum</a> · <a href="#/cari/pajak">pajak</a> · <a href="#/cari/kas">kas</a></small></div>`:`
+      ${q?kartuIndikator(IND,Q):""}
+      ${!q?`<div class="empty">Ketik kata kunci di atas untuk mulai mencari.<br><small>Contoh: <a href="#/cari/kemiskinan">kemiskinan</a> · <a href="#/cari/belanja%20pegawai%20nunukan%202024">belanja pegawai nunukan 2024</a> · <a href="#/cari/belanja%20pegawai">belanja pegawai</a> · <a href="#/cari/dana%20alokasi%20umum">dana alokasi umum</a> · <a href="#/cari/pajak">pajak</a> · <a href="#/cari/kas">kas</a></small></div>`:`
       <div class="toolbar">
-        <h3>${hasil.length.toLocaleString("id-ID")} hasil untuk “${esc(q)}”</h3><div class="sp"></div>
+        <h3>${hasil.length.toLocaleString("id-ID")} pos anggaran/neraca untuk “${esc(q)}”${Q.pemda.length||Q.tahun.length?`<br><small class="muted" style="font-weight:500">Filter otomatis: ${[...Q.pemda.map(id=>PEMDA.find(p=>p.id===id).nama),...Q.tahun.map(t=>"TA "+t)].join(" · ")}</small>`:""}</h3><div class="sp"></div>
         <select class="sel" id="fth"><option value="">Semua tahun</option>${thList.map(t=>`<option ${+F.tahun===t?"selected":""}>${t}</option>`).join("")}</select>
         <select class="sel" id="fsb"><option value="">LRA & Neraca</option><option ${F.sumber==="LRA"?"selected":""}>LRA</option><option ${F.sumber==="Neraca"?"selected":""}>Neraca</option></select>
         ${exportMenu(EXP)}
@@ -920,10 +973,13 @@ function renderCari(q){
           <td class="n" style="color:${pp==null?"var(--muted)":warnaP(pp)};font-weight:700">${pp==null?"–":fmtP(pp)}</td></tr>`}).join("")}
       </tbody></table></div>${hasil.length>MAX?`<p class="muted" style="margin-top:10px;font-size:.85rem">Menampilkan ${MAX} dari ${hasil.length} hasil. Persempit pencarian atau gunakan filter; export Excel tetap berisi semua hasil.</p>`:""}
       <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Klik baris untuk membuka data tersebut di halaman Pemda.</p>`
-      :`<div class="empty">Tidak ada data yang cocok. Coba kata kunci lain.</div>`}`}
+      :`<div class="empty">${IND.length?"Tidak ada pos anggaran/neraca yang cocok — lihat indikator di atas.":"Tidak ada data yang cocok. Coba kata kunci lain."}</div>`}
+      ${AI_URL?`<div style="text-align:center;margin-top:16px"><button class="btn" id="cariAI" style="background:linear-gradient(135deg,#7c3aed,#1673c4);color:#fff;border:0">✨ Tanyakan ke AI: “${esc(q)}”</button></div>`:""}`}
     </div>
   </main>`;
   $("#fcari").onsubmit=e=>{e.preventDefault();const v=$("#qbig").value.trim();location.hash="#/cari/"+encodeURIComponent(v)};
+  document.querySelectorAll("[data-goind]").forEach(el=>el.onclick=()=>{const [h,rid]=el.dataset.goind.split("|");if(rid)state.rasio=rid;pergi(h)});
+  if(q&&$("#cariAI"))$("#cariAI").onclick=()=>{aiBuka();aiTanya(q)};
   if(q){
     $("#fth").onchange=e=>{F.tahun=e.target.value;render()};
     $("#fsb").onchange=e=>{F.sumber=e.target.value;render()};
