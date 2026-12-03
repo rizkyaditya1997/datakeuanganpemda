@@ -130,6 +130,26 @@ button,select,input{font:inherit;color:inherit}
 .pcard .note{font-size:.78rem;color:var(--muted);margin-top:8px}
 .ptbl td.n,.ptbl th.n{white-space:nowrap}.ptbl th img{width:26px;height:26px;object-fit:contain;display:block;margin:0 auto 4px}
 .rank{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:99px;background:var(--line);margin-left:6px}
+.ai-fab{position:fixed;right:20px;bottom:20px;z-index:90;border:0;border-radius:99px;padding:13px 20px;font-weight:700;font-size:.95rem;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#7c3aed,#1673c4);box-shadow:0 8px 24px rgba(60,40,160,.35);transition:.2s}.ai-fab:hover{transform:translateY(-2px)}
+body.locked .ai-fab{display:none}
+.ai-pan{position:fixed;right:20px;bottom:20px;z-index:95;width:min(440px,calc(100vw - 24px));height:min(640px,calc(100vh - 90px));display:flex;flex-direction:column;
+  background:var(--card);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden;animation:up .25s both}
+.ai-head{display:flex;align-items:center;gap:10px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#5b21b6,#0b4f8a)}
+.ai-head b{flex:1}.ai-head button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.ai-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ai-m{max-width:92%;padding:10px 13px;border-radius:14px;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.ai-m.u{align-self:flex-end;background:var(--primary2);color:#fff;border-bottom-right-radius:4px}
+.ai-m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.ai-m.a table{border-collapse:collapse;margin:6px 0;font-size:.8rem}.ai-m.a td,.ai-m.a th{border:1px solid var(--line);padding:3px 6px}
+.ai-m.a ul{margin:4px 0 4px 18px}.ai-m.a p{margin:4px 0}.ai-m.err{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.ai-sug{display:flex;flex-wrap:wrap;gap:6px}.ai-sug button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:6px 11px;font-size:.8rem;cursor:pointer}
+.ai-sug button:hover{border-color:var(--primary2)}
+.ai-in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.ai-in textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--text);height:44px}
+.ai-in button{border:0;border-radius:12px;padding:0 16px;background:var(--primary2);color:#fff;font-weight:700;cursor:pointer}.ai-in button:disabled{opacity:.5}
+.ai-foot{font-size:.72rem;color:var(--muted);padding:0 14px 10px}
+.ai-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1s infinite}.ai-dot:nth-child(2){animation-delay:.2s}.ai-dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.2}}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th{background:var(--hover);text-align:left;padding:11px 12px;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
@@ -237,8 +257,8 @@ body.locked #login{display:grid}
     <nav class="nav">
       <button class="cari-btn" id="cariBtn" title="Cari (tekan / atau Ctrl+K)">🔍 Cari <kbd>/</kbd></button>
       <a href="#/" data-nav="home">Beranda</a>
-      <a href="#/banding" data-nav="banding">Perbandingan</a>
-      <a href="#/rasio" data-nav="rasio">Rasio</a>
+      <a href="#/banding" data-nav="banding">Nilai Keuangan</a>
+      <a href="#/rasio" data-nav="rasio">Rasio Keuangan</a>
       <a href="#/neraca" data-nav="neraca">Neraca</a>
       <a href="#/profil" data-nav="profil">Profil Daerah</a>
       <button id="themeBtn" title="Mode gelap/terang">🌙</button>
@@ -247,9 +267,10 @@ body.locked #login{display:grid}
   </div>
 </header>
 
+<button class="ai-fab" id="aiFab" title="Tanya AI tentang data keuangan">✨ Tanya AI</button>
 <div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
 
-<footer>© <span id="yr"></span> rizkybachsin · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara</footer>
+<footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara</footer>
 
 <script>
 /* =====================================================================
@@ -269,6 +290,9 @@ const PEMDA = [
   { id:"nunukan",    nama:"Kabupaten Nunukan",         singkat:"NNK", ibukota:"Nunukan",       logo:"logo/nunukan.png",    warna:"#0e7490", data:"data/nunukan.xlsx" },
   { id:"tanatidung", nama:"Kabupaten Tana Tidung",     singkat:"KTT", ibukota:"Tideng Pale",   logo:"logo/tanatidung.png", warna:"#be123c", data:"data/tanatidung.xlsx" },
 ];
+/* Tanya AI: isi dengan alamat Cloudflare Worker Anda, contoh
+   "https://tanya-ai.namaanda.workers.dev". Kosongkan untuk menonaktifkan. */
+const AI_URL = "https://tanya-ai.rizkyadityarahman97.workers.dev";
 /* ===================================================================== */
 
 const KAT = {
@@ -821,7 +845,7 @@ function semuaBaris(){
   });
   return out;
 }
-const MENU=[["Beranda","#/","🏠"],["Perbandingan Antar Pemda","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"]];
+const MENU=[["Beranda","#/","🏠"],["Nilai Keuangan Antar Pemda (Rp)","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"]];
 
 /* Kotak pencarian cepat */
 function bukaCari(){
@@ -916,9 +940,9 @@ const INDIK={
   transfer:["Pendapatan Transfer",h=>h.realisasi.trMasuk,false],
   trKeluar:["Transfer ke Daerah Lain",h=>h.realisasi.transfer,false],
   modal:["Belanja Modal",h=>h.realisasi.modal,false],
-  pBelanja:["% Realisasi Belanja",h=>pct(h.realisasi.belanja,h.anggaran.belanja),true],
-  pPendapatan:["% Realisasi Pendapatan",h=>pct(h.realisasi.pendapatan,h.anggaran.pendapatan),true],
-  kemandirian:["Rasio Kemandirian (PAD/Pendapatan)",h=>pct(h.realisasi.pad,h.realisasi.pendapatan),true],
+  pegawai:["Belanja Pegawai",h=>h.realisasi.pegawai,false],
+  surplus:["Surplus/(Defisit)",h=>h.realisasi.surplus,false],
+  silpa:["SiLPA Akhir Tahun",h=>h.realisasi.silpa,false],
 };
 function renderBanding(){
   const [lbl,fn,isP]=INDIK[state.indik], fv=v=>isP?fmtP(v):fmtS(v);
@@ -928,16 +952,16 @@ function renderBanding(){
     [`${lbl} TA ${state.tahun}`,"Peringkat semua Pemda",()=>exportXLSX(`Perbandingan_${lbl}_${state.tahun}`,{"Peringkat":nilai.map((x,i)=>({"Peringkat":i+1,"Pemda":x.p.nama,[lbl]:isP?+x.v.toFixed(2):x.v}))})],
     [`${lbl} semua tahun`,"Tabel tren per Pemda",()=>exportXLSX(`Tren_${lbl}`,{"Tren":tren.map(x=>Object.assign({"Pemda":x.p.nama},Object.fromEntries(TAHUN.map((t,i)=>[String(t),x.d[i]==null?"":isP?+x.d[i].toFixed(2):x.d[i]]))))})],
   ]);
-  const max=Math.max(...nilai.map(x=>x.v),1);
+  const max=Math.max(...nilai.map(x=>Math.abs(x.v)),1);
   $("#app").innerHTML=`
-  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Perbandingan Antar Pemda</h1><p>Bandingkan indikator keuangan Pemda se-Kalimantan Utara</p>${yearChips()}</div></section>
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Nilai Keuangan Antar Pemda</h1><p>Bandingkan besaran (Rupiah) pendapatan, belanja, dan pembiayaan Pemda se-Kalimantan Utara · untuk persentase &amp; rasio lihat menu <a href="#/rasio" style="color:#fff;text-decoration:underline">Rasio Keuangan</a></p>${yearChips()}</div></section>
   <main class="wrap">
     <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
       <div class="card-head"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Indikator:</b>
         <select class="sel" id="ind">${Object.entries(INDIK).map(([k,v])=>`<option value="${k}" ${k===state.indik?"selected":""}>${v[0]}</option>`).join("")}</select></div>${exportMenu(EXP)}</div>
       <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Pemda</th><th class="n">${esc(lbl)} (TA ${state.tahun})</th><th style="width:40%"></th></tr></thead><tbody>
-      ${nilai.map((x,i)=>`<tr class="item" onclick="location.hash='#/p/${x.p.id}'"><td><b>${i+1}</b></td><td><div style="display:flex;align-items:center;gap:10px">${logo(x.p,34)}${esc(x.p.nama)}</div></td><td class="n"><b>${fv(x.v)}</b></td>
-        <td><div class="bar" style="height:10px;margin:0"><i style="background:${x.p.warna}" data-w="${x.v/max*100}%"></i></div></td></tr>`).join("")}
+      ${nilai.map((x,i)=>`<tr class="item" onclick="location.hash='#/p/${x.p.id}'"><td><b>${i+1}</b></td><td><div style="display:flex;align-items:center;gap:10px">${logo(x.p,34)}${esc(x.p.nama)}</div></td><td class="n"><b>${x.v<0&&!isP?`<span style="color:var(--bad)">(${fmtS(-x.v)})</span>`:fv(x.v)}</b></td>
+        <td><div class="bar" style="height:10px;margin:0"><i style="background:${x.v<0?"var(--bad)":x.p.warna}" data-w="${Math.abs(x.v)/max*100}%"></i></div></td></tr>`).join("")}
       </tbody></table></div>
     </div>
     <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Tren ${esc(lbl)} per Tahun</h3></div><div class="chart-box" style="height:380px"><canvas id="cB"></canvas></div></div>
@@ -1042,6 +1066,98 @@ function tabProfil(p){
   <div class="pgrid">${["ipm","miskin","tpt","pe","pdrb_kap","bel_kap"].filter(k=>D[k]).map(k=>barCard(D[k],p.id)).join("")}</div>`;
   setTimeout(()=>document.querySelectorAll(".pbr i[data-w]").forEach(i=>i.style.width=i.dataset.w),30);
 }
+
+
+/* =====================================================================
+   TANYA AI — pertanyaan dikirim ke Cloudflare Worker (AI_URL) beserta
+   ringkasan data dari web ini. Kunci API tidak pernah ada di halaman ini.
+   ===================================================================== */
+let AI_RIWAYAT=[], aiSibuk=false;
+const jt=v=>v==null||v===""?"":Math.round(v/1e6);   // ke juta Rp
+function aiKonteks(q){
+  const nq=norm(q), L=[];
+  const pemdaDisebut=PEMDA.filter(p=>[p.nama,p.id,p.nama.replace(/^(Kabupaten|Kota|Provinsi) /,""),p.singkat].some(n=>nq.includes(norm(n)))||(p.id==="kaltara"&&/provinsi|pemprov|kaltara/.test(nq)));
+  const tahunDisebut=TAHUN.filter(t=>nq.includes(String(t)));
+  L.push("## RINGKASAN LRA (juta Rp; A=anggaran, R=realisasi)");
+  L.push("pemda;tahun;pend_A;pend_R;PAD_R;transfer_masuk_R;belanja_A;belanja_R;belanja_pegawai_R;belanja_modal_R;transfer_keluar_R;surplus_R;pembiayaan_neto_R;SiLPA_R");
+  PEMDA.forEach(p=>TAHUN.forEach(t=>{const r=rowsOf(p.id,t);if(!r.length)return;const h=hitung(r),a=h.anggaran,z=h.realisasi;
+    L.push([p.nama,t,jt(a.pendapatan),jt(z.pendapatan),jt(z.pad),jt(z.trMasuk),jt(a.belanja),jt(z.belanja),jt(z.pegawai),jt(z.modal),jt(z.transfer),jt(z.surplus),jt(z.pembiayaan),jt(z.silpa)].join(";"))}));
+  L.push("\n## RASIO KEUANGAN (%)");
+  const rr=TAHUN.flatMap(t=>rasioRows(t));
+  if(rr.length){const ks=Object.keys(rr[0]);L.push(ks.join(";"));rr.forEach(o=>L.push(ks.map(k=>o[k]).join(";")))}
+  L.push("\n## RASIO: rumus");RASIO.forEach(r=>L.push(`${r.nama}: ${r.rumus}`));
+  if(TAHUN_N.length){L.push("\n## NERACA RINGKAS (juta Rp, per 31 Des)");L.push("pemda;tahun;total_aset;aset_lancar;kas;aset_tetap;total_kewajiban;kewajiban_jangka_pendek;ekuitas");
+    PEMDA.forEach(p=>TAHUN_N.forEach(t=>{const r=rowsN(p.id,t);if(!r.length)return;const N=hitungN(r);L.push([p.nama,t,jt(N.aset),jt(N.lancar),jt(N.kas),jt(N.tetap),jt(N.kew),jt(N.kewJP),jt(N.ekuitas)].join(";"))}))}
+  const P=edisiAktif&&profilLengkap(edisiAktif);
+  if(P){L.push(`\n## PROFIL DAERAH BPS (${edisiAktif}, data tahun ${P.th})`);L.push("indikator;satuan;"+PEMDA.map(p=>p.nama).join(";"));
+    Object.values(P.D).forEach(x=>L.push([x.label+(x.ket?" ("+x.ket+")":""),x.satuan,...PEMDA.map(p=>x.val[p.id]==null?"":+x.val[p.id].toFixed(2))].join(";")))}
+  // rincian per pos: hanya Pemda/tahun yang disebut (default: semua Pemda, tahun terakhir)
+  const pp=pemdaDisebut.length?pemdaDisebut:PEMDA, tt=tahunDisebut.length?tahunDisebut:(pemdaDisebut.length?TAHUN:[TAHUN[TAHUN.length-1]]);
+  L.push(`\n## RINCIAN POS LRA (juta Rp) untuk ${pp.map(p=>p.nama).join(", ")} tahun ${tt.join(", ")}`);
+  L.push("pemda;tahun;kategori;kelompok;uraian;anggaran;realisasi");
+  pp.forEach(p=>tt.forEach(t=>rowsOf(p.id,t).forEach(x=>L.push([p.nama,t,x.kategori,x.kelompok,x.uraian,jt(x.anggaran),jt(x.realisasi)].join(";")))));
+  return L.join("\n");
+}
+function aiSistem(q){
+  return `Anda adalah asisten analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara".
+Jawab dalam Bahasa Indonesia yang jelas dan ringkas. Gunakan HANYA data di bawah. Jika data tidak tersedia, katakan terus terang; jangan mengarang angka.
+Tulis nilai uang dalam format Indonesia (contoh: Rp 1,23 triliun atau Rp 456,7 miliar). Data LRA dalam juta Rupiah.
+Sumber data keuangan: LHP BPK atas LKPD (audited). "Transfer" di LRA = transfer bagi hasil/bantuan keuangan KELUAR ke daerah lain; "transfer_masuk" = pendapatan transfer dari pusat/provinsi.
+Surplus = pendapatan − belanja − transfer keluar. SiLPA = surplus + pembiayaan neto (+ koreksi).
+Jika membandingkan, sebutkan tahun dan satuan. Boleh pakai tabel markdown singkat atau poin. Akhiri dengan 1 kalimat insight bila relevan.
+Tahun data keuangan tersedia: ${TAHUN.join(", ")}.
+
+${aiKonteks(q)}`;
+}
+function aiMd(t){
+  const e=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>");
+  const out=[];let ul=false,tb=[];
+  const tutupTb=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|?\s*:?-{2,}/.test(r));out.push("<table>"+rows.map((r,i)=>"<tr>"+r.replace(/^\||\|$/g,"").split("|").map(c=>i?`<td>${c.trim()}</td>`:`<th>${c.trim()}</th>`).join("")+"</tr>").join("")+"</table>");tb=[]};
+  e.split("\n").forEach(l=>{
+    if(/^\s*\|/.test(l)){if(ul){out.push("</ul>");ul=false}tb.push(l.trim());return}tutupTb();
+    const m=l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
+    if(m){if(!ul){out.push("<ul>");ul=true}out.push(`<li>${m[1]}</li>`);return}
+    if(ul){out.push("</ul>");ul=false}
+    const h=l.match(/^#{1,4}\s+(.*)/);out.push(h?`<p><b>${h[1]}</b></p>`:l.trim()?`<p>${l}</p>`:"")});
+  tutupTb();if(ul)out.push("</ul>");return out.join("");
+}
+const AI_SARAN=["Pemda mana yang paling mandiri secara fiskal tahun terakhir?","Bagaimana tren belanja pegawai Nunukan dari tahun ke tahun?","Bandingkan PAD per kapita semua Pemda","Kenapa SiLPA Malinau besar?"];
+function aiRender(){
+  const box=$("#aiMsgs");if(!box)return;
+  box.innerHTML=(AI_RIWAYAT.length?"":`<div class="ai-m a"><p>Halo! Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p></div><div class="ai-sug">${AI_SARAN.map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div>`)
+    +AI_RIWAYAT.map(m=>`<div class="ai-m ${m.role==="user"?"u":"a"}${m.err?" err":""}">${m.role==="user"?esc(m.text):aiMd(m.text)}</div>`).join("")
+    +(aiSibuk?`<div class="ai-m a"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>`:"");
+  box.scrollTop=box.scrollHeight;
+  $("#aiKirim").disabled=aiSibuk;
+}
+async function aiTanya(q){
+  q=q.trim();if(!q||aiSibuk)return;
+  AI_RIWAYAT.push({role:"user",text:q});aiSibuk=true;aiRender();
+  try{
+    const msgs=AI_RIWAYAT.filter(m=>!m.err).map(m=>({role:m.role,text:m.text}));
+    const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:aiSistem(q),messages:msgs})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok||j.error)throw new Error(j.error||("HTTP "+res.status));
+    AI_RIWAYAT.push({role:"assistant",text:j.answer});
+  }catch(err){AI_RIWAYAT.push({role:"assistant",text:"⚠️ "+(err.message||"Gagal menghubungi AI"),err:true})}
+  aiSibuk=false;aiRender();
+}
+function aiBuka(){
+  if(document.querySelector(".ai-pan"))return;
+  const d=document.createElement("div");d.className="ai-pan";
+  d.innerHTML=`<div class="ai-head"><span>✨</span><b>Tanya AI</b><button id="aiBaru" title="Percakapan baru">↺ Baru</button><button id="aiTutup" title="Tutup">✕</button></div>
+    <div class="ai-msgs" id="aiMsgs"></div>
+    ${AI_URL?`<div class="ai-in"><textarea id="aiQ" placeholder="Tulis pertanyaan… (Enter untuk kirim)"></textarea><button id="aiKirim">Kirim</button></div>
+    <div class="ai-foot">Jawaban dibuat AI dari data di web ini dan bisa keliru. Cek kembali angka penting di menu terkait.</div>`
+    :`<div class="ai-foot" style="padding:14px">⚙️ Tanya AI belum diaktifkan. Isi <b>AI_URL</b> di bagian PENGATURAN pada index.html dengan alamat Cloudflare Worker.</div><button id="aiKirim" hidden></button>`}`;
+  document.body.appendChild(d);$("#aiFab").style.display="none";aiRender();
+  const q=$("#aiQ");if(q){q.focus();q.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();const v=q.value;q.value="";aiTanya(v)}}}
+  $("#aiKirim").onclick=()=>{const v=q.value;q.value="";aiTanya(v)};
+  $("#aiTutup").onclick=()=>{d.remove();$("#aiFab").style.display=""};
+  $("#aiBaru").onclick=()=>{AI_RIWAYAT=[];aiRender()};
+  d.addEventListener("click",e=>{const s=e.target.closest("[data-sug]");if(s&&AI_URL)aiTanya(s.dataset.sug)});
+}
+$("#aiFab").onclick=()=>{if(sudahMulai)aiBuka()};
 
 /* ---------- Router & event global ---------- */
 function render(){
