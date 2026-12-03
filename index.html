@@ -31,6 +31,7 @@ button,select,input{font:inherit;color:inherit}
 .brand small{display:block;font-weight:400;opacity:.8;font-size:.75rem}
 .nav{margin-left:auto;display:flex;gap:6px;align-items:center}
 .nav a,.nav button{padding:8px 14px;border-radius:8px;background:none;border:0;cursor:pointer;color:#fff;opacity:.85}
+.nav a,.nav button{white-space:nowrap}@media(max-width:1350px){.nav a,.nav button{padding:8px 9px;font-size:.92rem}}
 .nav a:hover,.nav button:hover,.nav a.on{background:rgba(255,255,255,.14);opacity:1}
 
 /* Hero */
@@ -150,6 +151,14 @@ body.locked .ai-fab{display:none}
 .ai-foot{font-size:.72rem;color:var(--muted);padding:0 14px 10px}
 .ai-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1s infinite}.ai-dot:nth-child(2){animation-delay:.2s}.ai-dot:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.2}}
+.ews-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:22px}
+.ews-card{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;border-left:6px solid var(--w);cursor:pointer;transition:.2s;animation:up .4s both}
+.ews-card:hover{transform:translateY(-3px)}.ews-card .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ews-card .hd b{flex:1}
+.ews-badge{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--w) 16%,transparent);color:var(--w)}
+.ews-card ul{margin:6px 0 0 18px;font-size:.84rem;line-height:1.5}.ews-card li{margin:2px 0}
+.ews-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin:-4px 0 12px}.ews-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--w);vertical-align:-2px;margin-right:5px}
+table.heat td.hc.na{background:transparent;color:var(--muted);font-weight:400;cursor:default}
+.ews-def td{font-size:.84rem;vertical-align:top}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th{background:var(--hover);text-align:left;padding:11px 12px;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
@@ -259,6 +268,7 @@ body.locked #login{display:grid}
       <a href="#/" data-nav="home">Beranda</a>
       <a href="#/banding" data-nav="banding">Nilai Keuangan</a>
       <a href="#/rasio" data-nav="rasio">Rasio Keuangan</a>
+      <a href="#/peringatan" data-nav="peringatan">🚦 Peringatan</a>
       <a href="#/neraca" data-nav="neraca">Neraca</a>
       <a href="#/profil" data-nav="profil">Profil Daerah</a>
       <button id="themeBtn" title="Mode gelap/terang">🌙</button>
@@ -302,7 +312,7 @@ const KAT = {
   pembiayaan:{label:"Pembiayaan", warna:"#7c3aed"},
   koreksi:   {label:"Koreksi SiLPA", warna:"#64748b"},
 };
-const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"],["neraca","Neraca"],["profil","Profil BPS"]];
+const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"],["neraca","Neraca"],["peringatan","Peringatan"],["profil","Profil BPS"]];
 
 /* ---------- Baca file Excel LHP (format: Rekap + Rincian per kategori, tahun ke samping) ---------- */
 const LEWATI=/^(total|jumlah)|neto|surplus|sisa lebih|koreksi/i;
@@ -499,6 +509,7 @@ function renderDetail(id,tab){
   </div>`;
   if(tab==="neraca"){tabNeraca(p);return}
   if(tab==="profil"){tabProfil(p);return}
+  if(tab==="peringatan"){tabPeringatan(p);return}
   if(!rows.length){$("#tabc").innerHTML=`<div class="card empty">Belum ada data untuk TA ${state.tahun}.</div>`;return}
   tab==="ringkasan"?tabRingkasan(p,rows):tab==="rasio"?tabRasio(p):tabKategori(p,tab,rowsTab);
 }
@@ -840,7 +851,7 @@ const SINONIM=[
   ["penduduk","populasi","jiwa","warga","kependudukan"],["pdrb","produk domestik","ekonomi","perekonomian"],["pertumbuhan ekonomi","pe","laju ekonomi"],
   ["luas","wilayah","km"],["kecamatan","desa","kelurahan","administrasi"],["kepadatan","padat"],
   ["gaji","pegawai","tunjangan","asn"],["dau","dana alokasi umum"],["dak","dana alokasi khusus"],["dbh","bagi hasil"],["pad","pendapatan asli daerah"],
-  ["silpa","sisa lebih"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan"],
+  ["silpa","sisa lebih"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan","proksi infrastruktur"],["risiko","peringatan","early warning","ews","rawan","prioritas"],["likuiditas","rasio lancar","lancar"],
   ["gedung","bangunan"],["kendaraan","peralatan","mesin"],["kas","uang","bank"],["piutang","tagihan"],["aset","aktiva","harta"],["ekuitas","modal bersih"],
   ["desa","dana desa","ke desa"],["hibah"],["pajak"],["retribusi"],["kemandirian","mandiri","ketergantungan"],["penyerapan","serapan","realisasi"],
   ["belanja modal","investasi","capex"],["transfer","bantuan keuangan"],["insentif","dana insentif"],
@@ -872,7 +883,7 @@ function semuaBaris(){
   });
   return out;
 }
-const MENU=[["Beranda","#/","🏠"],["Nilai Keuangan Antar Pemda (Rp)","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"]];
+const MENU=[["Beranda","#/","🏠"],["Nilai Keuangan Antar Pemda (Rp)","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"],["Peringatan Dini (Early Warning)","#/peringatan","🚦"]];
 
 /* Kotak pencarian cepat */
 function bukaCari(){
@@ -928,6 +939,8 @@ function cariIndikator(Q){
     out.push({jenis:"Profil Daerah (BPS)",ikon:"🗺️",label:x.label,sub:`${x.satuan}${x.ket?" · "+x.ket:""} · data ${x.tahun}`,val:x.val,d:DES[x.kode]??2,fmt:"n",go:"#/profil"})});
   RASIO.forEach(r=>{if(cocok(r.nama+" "+r.pendek+" "+r.rumus+" rasio",Q)){const val={};PEMDA.forEach(p=>val[p.id]=adaData(p.id,th)?nilaiRasio(p.id,r,th):null);
     out.push({jenis:"Rasio Keuangan",ikon:"📐",label:r.nama,sub:`${r.rumus} · TA ${th}`,val,d:2,fmt:"p",go:"#/rasio|"+r.id})}});
+  EWS.forEach(e=>{if(cocok(e.nama+" "+e.rumus+" "+e.grup+" peringatan risiko",Q)){const val={};PEMDA.forEach(p=>val[p.id]=adaData(p.id,th)?e.f(p.id,th):null);
+    out.push({jenis:"Peringatan Dini",ikon:"🚦",label:e.nama,sub:`${e.rumus} · TA ${th}`,val,d:1,fmt:"n",go:"#/peringatan"})}});
   Object.entries(INDIK).forEach(([k,[lbl,fn]])=>{if(cocok(lbl+" realisasi",Q)){const val={};PEMDA.forEach(p=>{const r=rowsOf(p.id,th);val[p.id]=r.length?fn(hitung(r)):null});
     out.push({jenis:"Nilai Keuangan",ikon:"📊",label:lbl,sub:`Realisasi TA ${th}`,val,fmt:"rp",go:"#/banding",k})}});
   return out;
@@ -1141,6 +1154,10 @@ function aiKonteks(q){
   L.push("\n## RASIO KEUANGAN (%)");
   const rr=TAHUN.flatMap(t=>rasioRows(t));
   if(rr.length){const ks=Object.keys(rr[0]);L.push(ks.join(";"));rr.forEach(o=>L.push(ks.map(k=>o[k]).join(";")))}
+  L.push("\n## PERINGATAN DINI (status: Aman/Waspada/Perhatian; skor = Perhatian×2 + Waspada)");
+  L.push("pemda;tahun;skor;"+EWS.map(e=>e.nama).join(";"));
+  PEMDA.forEach(p=>TAHUN.forEach(t=>{if(!adaData(p.id,t))return;const r=ewsPemda(p.id,t);L.push([p.nama,t,r.skor,...r.it.map(x=>x.v==null||!isFinite(x.v)?"-":`${+x.v.toFixed(1)} (${ewsLabel[x.st]})`)].join(";"))}));
+  L.push("Ambang: "+EWS.map(e=>`${e.nama}: ${ewsAmbang(e)} ${e.satuan}`).join(" | "));
   L.push("\n## RASIO: rumus");RASIO.forEach(r=>L.push(`${r.nama}: ${r.rumus}`));
   if(TAHUN_N.length){L.push("\n## NERACA RINGKAS (juta Rp, per 31 Des)");L.push("pemda;tahun;total_aset;aset_lancar;kas;aset_tetap;total_kewajiban;kewajiban_jangka_pendek;ekuitas");
     PEMDA.forEach(p=>TAHUN_N.forEach(t=>{const r=rowsN(p.id,t);if(!r.length)return;const N=hitungN(r);L.push([p.nama,t,jt(N.aset),jt(N.lancar),jt(N.kas),jt(N.tetap),jt(N.kew),jt(N.kewJP),jt(N.ekuitas)].join(";"))}))}
@@ -1224,6 +1241,120 @@ function aiBuka(){
 }
 $("#aiFab").onclick=()=>{if(sudahMulai)aiBuka()};
 
+
+/* =====================================================================
+   PERINGATAN DINI (Early Warning System)
+   Ambang batas bisa diubah di daftar EWS di bawah.
+   arah "max": makin tinggi makin berisiko; "min": makin rendah makin berisiko.
+   ===================================================================== */
+const EWS_W={hijau:"#16a34a",kuning:"#d97706",merah:"#dc2626",na:"#94a3b8"};
+const _h=(id,t)=>{const r=rowsOf(id,t);return r.length?hitung(r):null};
+const _n=(id,t)=>{const r=(typeof rowsN==="function")?rowsN(id,t):[];return r.length?hitungN(r):null};
+const _p=(a,b)=>b?a/b*100:null, _g=(a,b)=>a!=null&&b?((a-b)/Math.abs(b))*100:null;
+const EWS=[
+  {id:"peg",grup:"Kepatuhan belanja wajib (UU HKPD)",nama:"Porsi belanja pegawai",satuan:"%",arah:"max",kuning:30,merah:35,
+   rumus:"Belanja pegawai ÷ total belanja APBD (termasuk transfer)",
+   dasar:"UU 1/2022 Pasal 146: maks. 30% (di luar tunjangan guru dari TKD), wajib dipenuhi paling lambat 2027. Data LHP belum memisahkan tunjangan guru TKD, jadi angka ini cenderung sedikit lebih tinggi.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.pegawai,h.realisasi.belanjaTransfer)}},
+  {id:"infra",grup:"Kepatuhan belanja wajib (UU HKPD)",nama:"Porsi belanja modal (proksi infrastruktur)",satuan:"%",arah:"min",kuning:40,merah:30,
+   rumus:"Belanja modal ÷ total belanja di luar transfer",
+   dasar:"UU 1/2022 Pasal 147: belanja infrastruktur pelayanan publik min. 40% di luar transfer. Proksi: belanja modal saja (BIPP juga mencakup belanja barang/jasa terkait infrastruktur), jadi bersifat indikatif.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.modal,h.realisasi.belanja)}},
+  {id:"serap",grup:"Pelaksanaan anggaran",nama:"Penyerapan belanja",satuan:"%",arah:"min",kuning:90,merah:80,
+   rumus:"Realisasi ÷ anggaran belanja + transfer",dasar:"Serapan rendah menandakan perencanaan/pelaksanaan kegiatan yang lemah dan menumpuknya SiLPA.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.belanjaTransfer,h.anggaran.belanjaTransfer)}},
+  {id:"pend",grup:"Pelaksanaan anggaran",nama:"Realisasi pendapatan",satuan:"%",arah:"min",kuning:95,merah:90,
+   rumus:"Realisasi ÷ anggaran pendapatan",dasar:"Target pendapatan yang tidak tercapai berisiko menimbulkan kegiatan tanpa dana (tunda bayar).",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.pendapatan,h.anggaran.pendapatan)}},
+  {id:"silpa",grup:"Pelaksanaan anggaran",nama:"SiLPA akhir terhadap belanja",satuan:"%",arah:"max",kuning:5,merah:10,
+   rumus:"SiLPA akhir tahun ÷ realisasi belanja + transfer",dasar:"SiLPA besar = dana menganggur yang tidak menjadi layanan publik.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.silpa,h.realisasi.belanjaTransfer)}},
+  {id:"def",grup:"Pelaksanaan anggaran",nama:"Defisit riil terhadap pendapatan",satuan:"%",arah:"min",kuning:-5,merah:-10,
+   rumus:"(Pendapatan − belanja − transfer) ÷ pendapatan",dasar:"Defisit riil besar menggerus SiLPA dan dapat memicu pinjaman atau tunda bayar.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.surplus,h.realisasi.pendapatan)}},
+  {id:"ddf",grup:"Kemandirian fiskal",nama:"Kemandirian (PAD ÷ pendapatan)",satuan:"%",arah:"min",kuning:20,merah:10,
+   rumus:"PAD ÷ total pendapatan",dasar:"Kriteria Kemendagri: <10% sangat kurang, 10–20% kurang.",
+   f:(id,t)=>{const h=_h(id,t);return h&&_p(h.realisasi.pad,h.realisasi.pendapatan)}},
+  {id:"gpad",grup:"Kemandirian fiskal",nama:"Pertumbuhan PAD",satuan:"%",arah:"min",kuning:0,merah:-10,
+   rumus:"PAD tahun ini vs tahun lalu",dasar:"PAD yang turun melemahkan ruang fiskal.",
+   f:(id,t)=>{const a=_h(id,t),b=_h(id,t-1);return a&&b&&_g(a.realisasi.pad,b.realisasi.pad)}},
+  {id:"gpeg",grup:"Kemandirian fiskal",nama:"Belanja pegawai tumbuh lebih cepat dari pendapatan",satuan:"poin %",arah:"max",kuning:0,merah:5,
+   rumus:"Pertumbuhan belanja pegawai − pertumbuhan pendapatan",dasar:"Jika positif, porsi belanja pegawai makin membesar dan menekan belanja layanan.",
+   f:(id,t)=>{const a=_h(id,t),b=_h(id,t-1);if(!a||!b)return null;const x=_g(a.realisasi.pegawai,b.realisasi.pegawai),y=_g(a.realisasi.pendapatan,b.realisasi.pendapatan);return x==null||y==null?null:x-y}},
+  {id:"lancar",grup:"Neraca & likuiditas",nama:"Rasio lancar",satuan:"kali",arah:"min",kuning:2,merah:1,
+   rumus:"Aset lancar ÷ kewajiban jangka pendek",dasar:"< 1 kali: aset lancar tidak cukup menutup utang jangka pendek.",
+   f:(id,t)=>{const n=_n(id,t);return n&&n.kewJP?n.lancar/n.kewJP:null}},
+  {id:"kas",grup:"Neraca & likuiditas",nama:"Kas terhadap kewajiban jangka pendek",satuan:"kali",arah:"min",kuning:1.5,merah:1,
+   rumus:"Kas & setara kas ÷ kewajiban jangka pendek",dasar:"< 1 kali: risiko tunda bayar ke pihak ketiga.",
+   f:(id,t)=>{const n=_n(id,t);return n&&n.kewJP?n.kas/n.kewJP:null}},
+  {id:"gpiu",grup:"Neraca & likuiditas",nama:"Pertumbuhan piutang",satuan:"%",arah:"max",kuning:25,merah:50,
+   rumus:"Piutang (neto) tahun ini vs tahun lalu",dasar:"Piutang naik tajam: indikasi lemahnya penagihan/penatausahaan pendapatan.",
+   f:(id,t)=>{const a=_n(id,t),b=_n(id,t-1);return a&&b&&_g(a.piutang,b.piutang)}},
+];
+function ewsStatus(e,v){
+  if(v==null||!isFinite(v))return "na";
+  return e.arah==="max"?(v>e.merah?"merah":v>e.kuning?"kuning":"hijau"):(v<e.merah?"merah":v<e.kuning?"kuning":"hijau");
+}
+const ewsFmt=(e,v)=>v==null||!isFinite(v)?"–":e.satuan==="kali"?fmtN(v,2)+"×":fmtN(v,1)+(e.satuan==="%"?"%":" pp");
+const ewsLabel={hijau:"Aman",kuning:"Waspada",merah:"Perhatian",na:"Tidak ada data"};
+function ewsPemda(id,t){
+  const it=EWS.map(e=>{const v=e.f(id,t),st=ewsStatus(e,v);return {e,v,st}});
+  const m=it.filter(x=>x.st==="merah").length,k=it.filter(x=>x.st==="kuning").length;
+  return {it,m,k,skor:m*2+k,ada:it.filter(x=>x.st!=="na").length};
+}
+const ewsAmbang=e=>e.arah==="max"?`Waspada > ${e.kuning} · Perhatian > ${e.merah}`:`Waspada < ${e.kuning} · Perhatian < ${e.merah}`;
+function ewsRows(t){return PEMDA.filter(p=>adaData(p.id,t)).map(p=>{const r=ewsPemda(p.id,t);return Object.assign({"Pemda":p.nama,"Tahun":t,"Skor Risiko":r.skor,"Jumlah Perhatian":r.m,"Jumlah Waspada":r.k},
+  Object.fromEntries(r.it.flatMap(x=>[[x.e.nama+(x.e.satuan==="kali"?" (kali)":x.e.satuan==="%"?" (%)":" (pp)"),x.v==null||!isFinite(x.v)?"":+x.v.toFixed(2)],[x.e.nama+" – Status",ewsLabel[x.st]]])))})}
+function renderPeringatan(){
+  const th=state.tahun, ada=PEMDA.filter(p=>adaData(p.id,th));
+  const R=ada.map(p=>({p,...ewsPemda(p.id,th)})).sort((a,b)=>b.skor-a.skor||b.m-a.m);
+  bindExport([
+    [`Peringatan dini TA ${th}`,"Nilai & status per Pemda",()=>exportXLSX(`Peringatan_Dini_${th}`,{["EWS "+th]:ewsRows(th)})],
+    ["Semua tahun","1 sheet per tahun",()=>exportXLSX("Peringatan_Dini_Semua_Tahun",Object.fromEntries(TAHUN.map(t=>["EWS "+t,ewsRows(t)])))],
+    ["Kriteria & ambang batas","Rumus, ambang, dasar",()=>exportXLSX("Kriteria_Peringatan_Dini",{"Kriteria":EWS.map(e=>({"Kelompok":e.grup,"Indikator":e.nama,"Rumus":e.rumus,"Satuan":e.satuan,"Ambang":ewsAmbang(e),"Dasar / Catatan":e.dasar}))})],
+  ]);
+  const nm=p=>p.id==="kaltara"?"Prov. Kaltara":p.nama.replace(/^Kabupaten /,"Kab. ");
+  const grup=[...new Set(EWS.map(e=>e.grup))];
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>🚦 Peringatan Dini</h1><p>Sinyal risiko keuangan untuk menentukan prioritas pendalaman pengawasan · TA ${th}</p>${yearChips()}</div></section>
+  <main class="wrap">
+    <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
+      <div class="card-head"><h3>Prioritas Pendalaman TA ${th}</h3>${exportMenu(EXP)}</div>
+      <p class="muted" style="font-size:.85rem;margin:-6px 0 14px">Urutan berdasarkan skor risiko (Perhatian = 2 poin, Waspada = 1 poin). Klik kartu untuk melihat riwayat per tahun.</p>
+      <div class="ews-sum">${R.map((r,i)=>{const w=r.m?EWS_W.merah:r.k?EWS_W.kuning:EWS_W.hijau;const top=r.it.filter(x=>x.st==="merah").concat(r.it.filter(x=>x.st==="kuning")).slice(0,4);
+        return `<div class="ews-card" style="--w:${w};animation-delay:${i*.05}s" data-go="#/p/${r.p.id}/peringatan"><div class="hd">${logo(r.p,30)}<b>${i+1}. ${esc(nm(r.p))}</b><span class="ews-badge" style="--w:${w}">Skor ${r.skor}</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="ews-badge" style="--w:${EWS_W.merah}">● ${r.m} Perhatian</span><span class="ews-badge" style="--w:${EWS_W.kuning}">● ${r.k} Waspada</span><span class="ews-badge" style="--w:${EWS_W.hijau}">● ${r.ada-r.m-r.k} Aman</span></div>
+        ${top.length?`<ul>${top.map(x=>`<li><b style="color:${EWS_W[x.st]}">${esc(x.e.nama)}</b>: ${ewsFmt(x.e,x.v)}</li>`).join("")}</ul>`:`<p class="muted" style="font-size:.85rem;margin-top:8px">Tidak ada sinyal risiko.</p>`}</div>`}).join("")||`<div class="empty">Belum ada data TA ${th}.</div>`}</div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-head"><h3>Peta Sinyal Risiko TA ${th}</h3></div>
+      <div class="ews-leg"><span><i style="--w:${EWS_W.merah}"></i>Perhatian</span><span><i style="--w:${EWS_W.kuning}"></i>Waspada</span><span><i style="--w:${EWS_W.hijau}"></i>Aman</span><span>– tidak ada data (mis. Neraca/tahun sebelumnya belum tersedia)</span></div>
+      <div class="tbl-wrap"><table class="heat"><thead><tr><th style="text-align:left">Indikator</th>${R.map(r=>`<th class="n">${esc(nm(r.p))}</th>`).join("")}</tr></thead><tbody>
+      ${grup.map(g=>`<tr class="grp"><td colspan="${R.length+1}">${esc(g)}</td></tr>`+EWS.filter(e=>e.grup===g).map(e=>`<tr><td title="${esc(e.rumus)}"><b>${esc(e.nama)}</b><br><small class="muted">${esc(ewsAmbang(e))}</small></td>${R.map(r=>{const x=r.it.find(y=>y.e===e);
+        return `<td class="n hc ${x.st==="na"?"na":""}" style="--w:${EWS_W[x.st]}" title="${esc(ewsLabel[x.st])}">${ewsFmt(e,x.v)}</td>`}).join("")}</tr>`).join("")).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="card" style="margin-bottom:22px">
+      <div class="card-head"><h3>Kriteria & Dasar</h3></div>
+      <div class="tbl-wrap"><table class="ews-def"><thead><tr><th>Indikator</th><th>Rumus</th><th>Ambang</th><th>Dasar / catatan</th></tr></thead><tbody>
+      ${EWS.map(e=>`<tr><td><b>${esc(e.nama)}</b></td><td>${esc(e.rumus)}</td><td style="white-space:nowrap">${esc(ewsAmbang(e))} ${esc(e.satuan)}</td><td>${esc(e.dasar)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="font-size:.82rem;margin-top:10px">⚠️ Sinyal ini adalah alat bantu untuk memilih fokus pendalaman, bukan kesimpulan hasil pengawasan. Ambang batas dapat disesuaikan di daftar <b>EWS</b> pada index.html.</p>
+    </div>
+  </main>`;
+  document.querySelectorAll("[data-go]").forEach(el=>el.onclick=()=>pergi(el.dataset.go));
+}
+function tabPeringatan(p){
+  const th=TAHUN.filter(t=>adaData(p.id,t)), cur=ewsPemda(p.id,state.tahun);
+  $("#tabc").innerHTML=`
+  <div class="card" style="margin-bottom:16px;padding:14px 22px"><p style="font-size:.92rem">🚦 TA ${state.tahun}: <b style="color:${EWS_W.merah}">${cur.m} Perhatian</b> · <b style="color:${EWS_W.kuning}">${cur.k} Waspada</b> · skor risiko <b>${cur.skor}</b>. <a href="#/peringatan" style="color:var(--primary2);font-weight:600">Bandingkan semua Pemda →</a></p></div>
+  <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Riwayat Sinyal Risiko</h3></div>
+    <div class="ews-leg"><span><i style="--w:${EWS_W.merah}"></i>Perhatian</span><span><i style="--w:${EWS_W.kuning}"></i>Waspada</span><span><i style="--w:${EWS_W.hijau}"></i>Aman</span></div>
+    <div class="tbl-wrap"><table class="heat"><thead><tr><th style="text-align:left">Indikator</th>${th.map(t=>`<th class="n ${t===state.tahun?"sel":""}">${t}</th>`).join("")}</tr></thead><tbody>
+    ${EWS.map(e=>`<tr><td title="${esc(e.rumus+" — "+e.dasar)}"><b>${esc(e.nama)}</b><br><small class="muted">${esc(ewsAmbang(e))}</small></td>${th.map(t=>{const v=e.f(p.id,t),st=ewsStatus(e,v);return `<td class="n hc ${st==="na"?"na":""}" style="--w:${EWS_W[st]}">${ewsFmt(e,v)}</td>`}).join("")}</tr>`).join("")}
+    <tr class="grp"><td>Skor risiko</td>${th.map(t=>`<td class="n"><b>${ewsPemda(p.id,t).skor}</b></td>`).join("")}</tr>
+    </tbody></table></div></div>`;
+}
+
 /* ---------- Router & event global ---------- */
 function render(){
   charts.forEach(c=>c.destroy());charts=[];
@@ -1234,9 +1365,10 @@ function render(){
   else if(h[0]==="rasio"){view="rasio";renderRasio()}
   else if(h[0]==="neraca"){view="neraca";renderNeraca()}
   else if(h[0]==="profil"){view="profil";renderProfil()}
+  else if(h[0]==="peringatan"){view="peringatan";renderPeringatan()}
   else if(h[0]==="cari"){view="cari";renderCari(decodeURIComponent(h.slice(1).join("/")||"").trim())}
   else renderHome();
-  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","profil","home"].includes(view)?view:"")));
+  document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","profil","peringatan","home"].includes(view)?view:"")));
   if(view!==lastView){window.scrollTo({top:0})}
   lastView=view;animate();
 }
