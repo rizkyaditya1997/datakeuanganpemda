@@ -167,6 +167,42 @@ table.heat td.hc.na{background:transparent;color:var(--muted);font-weight:400;cu
 .opi{display:inline-block;min-width:44px;padding:4px 8px;border-radius:7px;font-weight:700;font-size:.8rem;text-align:center;color:#fff;background:var(--w)}
 .opi.kosong{background:transparent;color:var(--muted);font-weight:400}
 .tk-lvl{display:inline-flex;align-items:center;justify-content:center;min-width:52px;padding:5px 8px;border-radius:8px;font-weight:700;background:color-mix(in srgb,var(--w) 18%,transparent);color:var(--w)}
+/* ---------- Cetak profil ---------- */
+.ctool{position:sticky;top:60px;z-index:40;background:var(--card);box-shadow:var(--shadow);padding:10px 0}
+.ctool .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ctool .sp{flex:1}
+.cpages{background:#e5e7eb;padding:24px 0 40px}
+.pp{--t:#0f172a;--m:#475569;--l:#e2e8f0;--b:#0b3d6b;width:210mm;min-height:297mm;margin:0 auto 24px;background:#fff;color:var(--t);box-shadow:0 6px 30px rgba(0,0,0,.18);
+  padding:9mm 10mm;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:8pt;line-height:1.3;box-sizing:border-box}
+.pp .pin{display:flex;flex-direction:column;gap:2.6mm;transform-origin:top left}
+.pp h2{font-size:9.5pt;margin:0 0 1.5mm;color:var(--b);text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--b);padding-bottom:.8mm}
+.pp .ph{display:flex;align-items:center;gap:4mm;background:linear-gradient(135deg,#0b3d6b,var(--c));color:#fff;border-radius:3mm;padding:4mm 5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp .ph .logo{--s:16mm !important;flex-shrink:0}.pp .ph h1{font-size:15pt;margin:0;line-height:1.15}.pp .ph .sub{opacity:.9;font-size:8.5pt}
+.pp .ph .rt{margin-left:auto;text-align:right;font-size:8pt}.pp .ph .rt b{font-size:11pt}
+.pp .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:2.5mm}
+.pp .k{border:1px solid var(--l);border-top:2.5px solid var(--w);border-radius:2mm;padding:2mm 2.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp .k .l{color:var(--m);font-size:7.3pt}.pp .k .v{font-size:11.5pt;font-weight:800;margin:.5mm 0}.pp .k .s{font-size:7.2pt;color:var(--m)}
+.pp .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.pp table{width:100%;border-collapse:collapse;font-size:7.4pt}.pp th,.pp td{padding:.6mm 1.2mm;border-bottom:1px solid var(--l);text-align:left}
+.pp th{color:var(--m);font-weight:600;font-size:7.2pt;background:#f1f5f9;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp td.n,.pp th.n{text-align:right;white-space:nowrap}
+.pp .dot{display:inline-block;width:2.2mm;height:2.2mm;border-radius:50%;background:var(--w);margin-right:1mm;vertical-align:-.2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp .tag{display:inline-block;padding:.3mm 1.6mm;border-radius:1.2mm;font-weight:700;font-size:7.2pt;color:#fff;background:var(--w);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp .ews{display:grid;grid-template-columns:repeat(2,1fr);gap:.3mm 4mm;font-size:7.2pt}
+.pp .ews div{display:flex;justify-content:space-between;gap:2mm;border-bottom:1px dotted var(--l);padding:.4mm 0}
+.pp .bar{display:flex;height:3.2mm;border-radius:1mm;overflow:hidden;margin:1mm 0 .8mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pp .bar i{display:block;height:100%}
+.pp .leg{font-size:7pt;color:var(--m)}.pp .leg span{margin-right:2.5mm;white-space:nowrap}
+.pp ul{margin:0;padding-left:4mm}.pp li{margin:.5mm 0}
+.pp .box{border:1px solid var(--l);border-radius:2mm;padding:2.2mm 3mm}
+.pp .warn{background:#fff7ed;border-color:#fed7aa;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pp .ft{font-size:6.8pt;color:var(--m);border-top:1px solid var(--l);padding-top:1.5mm;display:flex;justify-content:space-between;gap:4mm}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff !important}
+  .topbar,footer,.ai-fab,.ai-pan,.ctool,.toast{display:none !important}
+  .cpages{background:#fff;padding:0}
+  .pp{margin:0;box-shadow:none;width:210mm;height:297mm;min-height:0;overflow:hidden;page-break-after:always;break-after:page}
+  .pp:last-child{page-break-after:auto;break-after:auto}
+}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th{background:var(--hover);text-align:left;padding:11px 12px;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
@@ -510,7 +546,7 @@ function renderDetail(id,tab){
   <section class="dhead" style="--c:${p.warna}"><div class="wrap">
     <a class="back" href="#/">← Kembali ke daftar Pemda</a>
     <div class="row">${logo(p,84)}<div><h1>${esc(p.nama)}</h1><div style="opacity:.85">📍 ${esc(p.ibukota)} · Tahun Anggaran ${state.tahun}</div></div>
-      <div class="right">${yearSelect()}${exportMenu(EXP)}</div></div>
+      <div class="right">${yearSelect()}<a class="btn" href="#/cetak/${p.id}" style="background:#fff;color:#0b3d6b">🖨️ Cetak Profil</a>${exportMenu(EXP)}</div></div>
   </div></section>
   <div class="wrap" style="--c:${p.warna}">
     <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>
@@ -892,7 +928,7 @@ function semuaBaris(){
   });
   return out;
 }
-const MENU=[["Beranda","#/","🏠"],["Nilai Keuangan Antar Pemda (Rp)","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"],["Peringatan Dini (Early Warning)","#/peringatan","🚦"],["Tata Kelola (Opini BPK, SPIP, APIP)","#/tatakelola","🏛️"]];
+const MENU=[["Beranda","#/","🏠"],["Nilai Keuangan Antar Pemda (Rp)","#/banding","📊"],["Analisis Rasio Keuangan","#/rasio","📐"],["Neraca Pemda","#/neraca","📑"],["Profil Daerah (BPS)","#/profil","🗺️"],["Peringatan Dini (Early Warning)","#/peringatan","🚦"],["Tata Kelola (Opini BPK, SPIP, APIP)","#/tatakelola","🏛️"],["Cetak Profil Pemda (PDF)","#/cetak/semua","🖨️"]];
 
 /* Kotak pencarian cepat */
 function bukaCari(){
@@ -1327,7 +1363,7 @@ function renderPeringatan(){
   const nm=p=>p.id==="kaltara"?"Prov. Kaltara":p.nama.replace(/^Kabupaten /,"Kab. ");
   const grup=[...new Set(EWS.map(e=>e.grup))];
   $("#app").innerHTML=`
-  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>🚦 Peringatan Dini</h1><p>Sinyal risiko keuangan untuk menentukan prioritas pendalaman pengawasan · TA ${th}</p>${yearChips()}</div></section>
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>🚦 Peringatan Dini</h1><p>Sinyal risiko keuangan untuk menentukan prioritas pendalaman pengawasan · TA ${th}</p>${yearChips()}<p style="margin-top:14px"><a class="btn" href="#/cetak/semua" style="background:#fff;color:#0b3d6b">🖨️ Cetak profil semua Pemda (PDF)</a></p></div></section>
   <main class="wrap">
     <div class="card" style="margin:-50px 0 22px;position:relative;z-index:2">
       <div class="card-head"><h3>Prioritas Pendalaman TA ${th}</h3>${exportMenu(EXP)}</div>
@@ -1457,6 +1493,104 @@ function renderTK(){
   setTimeout(()=>document.querySelectorAll(".pbr i[data-w]").forEach(i=>i.style.width=i.dataset.w),30);
 }
 
+
+/* =====================================================================
+   CETAK PROFIL PEMDA — 1 halaman A4 per Pemda (#/cetak/<id> atau semua)
+   ===================================================================== */
+function halamanProfil(p,t){
+  const r=rowsOf(p.id,t);
+  const nm=p.id==="kaltara"?"Provinsi Kalimantan Utara":p.nama;
+  if(!r.length)return `<div class="pp" style="--c:${p.warna}"><div class="ph">${logo(p,60)}<div><h1>${esc(nm)}</h1><div class="sub">Data TA ${t} belum tersedia.</div></div></div></div>`;
+  const H=hitung(r),A=H.anggaran,R=H.realisasi,pct=(a,b)=>b?a/b*100:null;
+  const ew=ewsPemda(p.id,t);
+  const rank=PEMDA.filter(x=>adaData(x.id,t)).map(x=>({id:x.id,s:ewsPemda(x.id,t).skor})).sort((a,b)=>b.s-a.s);
+  const pos=rank.findIndex(x=>x.id===p.id)+1;
+  const op=(TK.opini[p.id]||{})[t], tl=tkTerakhir(TK.tl[p.id]), ix=(TK.idx[p.id]||{})[t]||tkTerakhir(TK.idx[p.id],t);
+  const PF=edisiAktif&&profilLengkap(edisiAktif), pv=k=>PF&&PF.D[k]?PF.D[k].val[p.id]:null;
+  const N=(typeof rowsN==="function"&&rowsN(p.id,t).length)?hitungN(rowsN(p.id,t)):null;
+  const thn=TAHUN.filter(x=>x<=t&&adaData(p.id,x)).slice(-5);
+  const HH=Object.fromEntries(thn.map(x=>[x,hitung(rowsOf(p.id,x)).realisasi]));
+  const kpi=(l,v,sub,w)=>`<div class="k" style="--w:${w}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const bar=(parts)=>{const tot=parts.reduce((a,x)=>a+Math.max(0,x[1]),0)||1;return `<div class="bar">${parts.map(x=>`<i style="width:${Math.max(0,x[1])/tot*100}%;background:${x[2]}"></i>`).join("")}</div><div class="leg">${parts.map(x=>`<span><span class="dot" style="--w:${x[2]}"></span>${x[0]} ${fmtP(Math.max(0,x[1])/tot*100)}</span>`).join("")}</div>`};
+  const lainPend=R.pendapatan-R.pad-R.trMasuk, lainBel=R.belanja-R.pegawai-R.modal;
+  // catatan otomatis
+  const flag=ew.it.filter(x=>x.st==="merah").concat(ew.it.filter(x=>x.st==="kuning"));
+  const sorot=[];
+  sorot.push(`Realisasi pendapatan <b>${fmtP(pct(R.pendapatan,A.pendapatan)||0)}</b> dari anggaran; belanja & transfer terserap <b>${fmtP(pct(R.belanjaTransfer,A.belanjaTransfer)||0)}</b>.`);
+  sorot.push(`${R.surplus>=0?"Surplus":"Defisit"} riil <b>${fmtS(Math.abs(R.surplus))}</b>; SiLPA akhir tahun <b>${fmtS(R.silpa)}</b> (${fmtP(pct(R.silpa,R.belanjaTransfer)||0)} dari belanja).`);
+  sorot.push(`Kemandirian fiskal: PAD hanya <b>${fmtP(pct(R.pad,R.pendapatan)||0)}</b> dari pendapatan; ketergantungan transfer <b>${fmtP(pct(R.trMasuk,R.pendapatan)||0)}</b>.`);
+  if(thn.length>1){const a=HH[thn[0]],b=HH[t];sorot.push(`Sejak TA ${thn[0]}: pendapatan ${b.pendapatan>=a.pendapatan?"naik":"turun"} <b>${fmtP(Math.abs(pct(b.pendapatan-a.pendapatan,a.pendapatan)))}</b>, belanja pegawai ${b.pegawai>=a.pegawai?"naik":"turun"} <b>${fmtP(Math.abs(pct(b.pegawai-a.pegawai,a.pegawai)))}</b>.`)}
+  const ewC=x=>`<div><span><span class="dot" style="--w:${EWS_W[x.st]}"></span>${esc(x.e.nama)}</span><b>${ewsFmt(x.e,x.v)}</b></div>`;
+  return `<div class="pp" style="--c:${p.warna}"><div class="pin">
+    <div class="ph">${logo(p,60)}<div><h1>${esc(nm)}</h1><div class="sub">Profil Keuangan & Pengawasan · Tahun Anggaran ${t} · Ibu kota: ${esc(p.ibukota)}</div></div>
+      <div class="rt">Opini BPK TA ${t}<br><b>${op||"–"}</b>${wtpBeruntun(p.id)?`<br>WTP ${wtpBeruntun(p.id)}× berturut-turut`:""}</div></div>
+    <div class="kp">
+      ${kpi("Pendapatan",fmtS(R.pendapatan),`${fmtP(pct(R.pendapatan,A.pendapatan)||0)} dari anggaran ${fmtS(A.pendapatan)}`,"#1673c4")}
+      ${kpi("Belanja + transfer",fmtS(R.belanjaTransfer),`serapan ${fmtP(pct(R.belanjaTransfer,A.belanjaTransfer)||0)} dari ${fmtS(A.belanjaTransfer)}`,"#e8a317")}
+      ${kpi("PAD",fmtS(R.pad),`${fmtP(pct(R.pad,R.pendapatan)||0)} dari pendapatan`,"#16a34a")}
+      ${kpi(R.surplus>=0?"Surplus riil":"Defisit riil",fmtS(Math.abs(R.surplus)),`pembiayaan neto ${fmtS(R.pembiayaan)}`,R.surplus>=0?"#0e7490":"#dc2626")}
+      ${kpi("SiLPA akhir",fmtS(R.silpa),`${fmtP(pct(R.silpa,R.belanjaTransfer)||0)} dari belanja`,"#7c3aed")}
+    </div>
+    <div class="two">
+      <div><h2>Tren ${thn.length} tahun (realisasi)</h2><table><thead><tr><th></th>${thn.map(x=>`<th class="n">${x}</th>`).join("")}</tr></thead><tbody>
+        ${[["Pendapatan","pendapatan"],["PAD","pad"],["Transfer masuk","trMasuk"],["Belanja","belanja"],["– Pegawai","pegawai"],["– Modal","modal"],["SiLPA akhir","silpa"]].map(([l,k])=>`<tr><td>${l}</td>${thn.map(x=>`<td class="n">${fmtS(HH[x][k])}</td>`).join("")}</tr>`).join("")}
+      </tbody></table></div>
+      <div><h2>Struktur TA ${t}</h2>
+        <b>Pendapatan</b>${bar([["PAD",R.pad,"#16a34a"],["Transfer",R.trMasuk,"#1673c4"],["Lainnya",lainPend,"#94a3b8"]])}
+        <div style="height:1.5mm"></div><b>Belanja (di luar transfer)</b>${bar([["Pegawai",R.pegawai,"#dc2626"],["Modal",R.modal,"#16a34a"],["Barang/jasa & lainnya",lainBel,"#e8a317"]])}
+        ${N?`<div style="height:1.5mm"></div><b>Neraca 31 Des ${t}</b><table style="margin-top:1mm"><tr><td>Total aset</td><td class="n">${fmtS(N.aset)}</td><td>Kas</td><td class="n">${fmtS(N.kas)}</td></tr><tr><td>Kewajiban</td><td class="n">${fmtS(N.kew)}</td><td>Piutang</td><td class="n">${fmtS(N.piutang)}</td></tr><tr><td>Ekuitas</td><td class="n">${fmtS(N.ekuitas)}</td><td>Aset tetap</td><td class="n">${fmtS(N.tetap)}</td></tr></table>`:""}
+      </div>
+    </div>
+    <div class="two">
+      <div><h2>Rasio keuangan TA ${t}</h2><table><tbody>${RASIO.map(x=>{const v=nilaiRasio(p.id,x,t),k=kategori(x,v);return `<tr><td>${esc(x.nama)}</td><td class="n"><b>${v==null?"–":fmtP(v)}</b></td><td>${k?`<span class="dot" style="--w:${k.warna}"></span>${esc(k.label)}`:""}</td></tr>`}).join("")}</tbody></table></div>
+      <div><h2>Peringatan dini TA ${t}</h2>
+        <p style="margin:0 0 1.2mm">Skor risiko <b>${ew.skor}</b> (<span style="color:${EWS_W.merah};font-weight:700">${ew.m} Perhatian</span>, <span style="color:${EWS_W.kuning};font-weight:700">${ew.k} Waspada</span>) · peringkat <b>${pos} dari ${rank.length}</b> Pemda (1 = paling berisiko)</p>
+        <div class="ews">${ew.it.filter(x=>x.st!=="na").map(ewC).join("")}</div></div>
+    </div>
+    <div class="two">
+      <div><h2>Tata kelola</h2><table><tbody>
+        <tr><td>Opini BPK</td><td colspan="2">${TK.thOpini.filter(x=>x<=t).slice(-5).map(x=>{const v=(TK.opini[p.id]||{})[x];return `<span title="${x}" style="white-space:nowrap;margin-right:1.5mm">${String(x).slice(2)}: <span class="tag" style="--w:${OPI_W[v]||"#94a3b8"}">${v||"–"}</span></span>`}).join("")}</td></tr>
+        <tr><td>Tindak lanjut rekomendasi BPK</td><td class="n"><b>${tl?fmtN(tl.v,2)+"%":"–"}</b></td><td>${tl?esc(tl.periode):""}</td></tr>
+        ${IDX.map(([k,l,sat])=>`<tr><td>${esc(l)}</td><td class="n"><b>${ix&&ix[k]!=null?fmtN(ix[k],sat==="level"?0:2):"–"}</b></td><td>${ix&&ix[k]!=null?`<span class="dot" style="--w:${lvlW(ix[k])}"></span>${ix[k]>=3?"memenuhi target":"di bawah target"} level 3`:""}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div><h2>Profil daerah (BPS${PF?", data "+PF.th:""})</h2><table><tbody>
+        <tr><td>Penduduk</td><td class="n"><b>${fmtN(pv("penduduk"),1)}</b> ribu</td><td>Luas</td><td class="n"><b>${fmtN(pv("luas"),0)}</b> km²</td></tr>
+        <tr><td>IPM</td><td class="n"><b>${fmtN(pv("ipm"),2)}</b></td><td>Penduduk miskin</td><td class="n"><b>${fmtN(pv("miskin"),2)}</b>%</td></tr>
+        <tr><td>Pengangguran (TPT)</td><td class="n"><b>${fmtN(pv("tpt"),2)}</b>%</td><td>Pertumbuhan ekonomi</td><td class="n"><b>${fmtN(pv("pe"),2)}</b>%</td></tr>
+        <tr><td>PDRB ADHB</td><td class="n"><b>${fmtN(pv("pdrb"),2)}</b> T</td><td>PDRB per kapita</td><td class="n"><b>${fmtN(pv("pdrb_kap"),1)}</b> jt</td></tr>
+        <tr><td>Belanja per kapita</td><td class="n"><b>${fmtN(pv("bel_kap"),2)}</b> jt</td><td>PAD per kapita</td><td class="n"><b>${fmtN(pv("pad_kap"),2)}</b> jt</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="two">
+      <div class="box"><h2>Sorotan</h2><ul>${sorot.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+      <div class="box warn"><h2 style="color:#9a3412;border-color:#9a3412">Hal yang perlu didalami</h2>${flag.length?`<ul>${flag.slice(0,5).map(x=>`<li><b style="color:${EWS_W[x.st]}">${esc(x.e.nama)}: ${ewsFmt(x.e,x.v)}</b> — ${esc(x.e.dasar.split(". ")[0])}.</li>`).join("")}</ul>`:"<p>Tidak ada sinyal risiko pada TA ini.</p>"}</div>
+    </div>
+    <div class="ft"><span>Sumber: LHP BPK atas LKPD (audited), BPS, BPK Perwakilan Kaltara, data Perwakilan BPKP. Sinyal risiko adalah alat bantu penentuan fokus, bukan kesimpulan hasil pengawasan.</span><span style="white-space:nowrap">Dicetak ${new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})} · rizkyaditya1997.github.io/datakeuanganpemda</span></div>
+  </div></div>`;
+}
+/* kecilkan isi halaman bila melebihi A4 (297mm − margin 18mm) */
+function cetakPas(){
+  const maks=279*96/25.4;
+  document.querySelectorAll(".pp .pin").forEach(el=>{el.style.transform="";el.style.width="";
+    const h=el.scrollHeight;if(h>maks){const k=Math.max(.7,maks/h);el.style.width=(100/k)+"%";el.style.transform=`scale(${k})`;el.parentElement.style.height="297mm";el.parentElement.style.overflow="hidden"}});
+}
+function renderCetak(id){
+  const t=state.tahun, daftar=id==="semua"?PEMDA:[P(id)].filter(Boolean);
+  const judul=id==="semua"?`Profil_Pemda_Kaltara_TA${t}`:`Profil_${(P(id)||{}).nama||id}_TA${t}`.replace(/\s+/g,"_");
+  $("#app").innerHTML=`
+  <div class="ctool"><div class="wrap">
+    <a class="btn" href="${id==="semua"?"#/peringatan":"#/p/"+id}" style="background:var(--hover);color:var(--text)">← Kembali</a>
+    <select class="sel" id="cetakPemda"><option value="semua" ${id==="semua"?"selected":""}>Semua Pemda (${PEMDA.length} halaman)</option>${PEMDA.map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${esc(p.nama)}</option>`).join("")}</select>
+    ${yearSelect()}<span class="sp"></span>
+    <span class="muted" style="font-size:.85rem">Pilih <b>Simpan sebagai PDF</b> di jendela cetak · ukuran A4</span>
+    <button class="btn xl" id="btnCetak">🖨️ Cetak / Simpan PDF</button>
+  </div></div>
+  <div class="cpages">${daftar.map(p=>halamanProfil(p,t)).join("")}</div>`;
+  cetakPas();
+  $("#cetakPemda").onchange=e=>location.hash="#/cetak/"+e.target.value;
+  $("#btnCetak").onclick=()=>{const lama=document.title;document.title=judul;window.print();setTimeout(()=>document.title=lama,1000)};
+}
+
 /* ---------- Router & event global ---------- */
 function render(){
   charts.forEach(c=>c.destroy());charts=[];
@@ -1469,6 +1603,7 @@ function render(){
   else if(h[0]==="profil"){view="profil";renderProfil()}
   else if(h[0]==="peringatan"){view="peringatan";renderPeringatan()}
   else if(h[0]==="tatakelola"){view="tatakelola";renderTK()}
+  else if(h[0]==="cetak"){view="cetak";renderCetak(h[1]||"semua")}
   else if(h[0]==="cari"){view="cari";renderCari(decodeURIComponent(h.slice(1).join("/")||"").trim())}
   else renderHome();
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","profil","peringatan","tatakelola","home"].includes(view)?view:"")));
