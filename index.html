@@ -349,7 +349,7 @@ body.locked #login{display:grid}
         <li>📊 LRA & Neraca audited 2019–2025</li>
         <li>🚦 Peringatan dini & tata kelola</li>
         <li>🗺️ Profil daerah BPS</li>
-        <li>✨ Tanya AI & cetak profil PDF</li>
+        <li>✨ ASKarim (asisten AI) & cetak profil PDF</li>
       </ul>
       <small>Untuk mendukung pengawasan Perwakilan BPKP Provinsi Kalimantan Utara</small>
     </aside>
@@ -394,7 +394,7 @@ body.locked #login{display:grid}
   </div>
 </header>
 
-<button class="ai-fab" id="aiFab" title="Tanya AI tentang data keuangan">✨ Tanya AI</button>
+<button class="ai-fab" id="aiFab" title="Tanya ASKarim, asisten AI data keuangan">✨ ASKarim</button>
 <div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
 
 <footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara</footer>
@@ -1125,7 +1125,7 @@ function renderCari(q){
       </tbody></table></div>${hasil.length>MAX?`<p class="muted" style="margin-top:10px;font-size:.85rem">Menampilkan ${MAX} dari ${hasil.length} hasil. Persempit pencarian atau gunakan filter; export Excel tetap berisi semua hasil.</p>`:""}
       <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Klik baris untuk membuka data tersebut di halaman Pemda.</p>`
       :`<div class="empty">${IND.length?"Tidak ada pos anggaran/neraca yang cocok — lihat indikator di atas.":"Tidak ada data yang cocok. Coba kata kunci lain."}</div>`}
-      ${AI_URL?`<div style="text-align:center;margin-top:16px"><button class="btn" id="cariAI" style="background:linear-gradient(135deg,#7c3aed,#1673c4);color:#fff;border:0">✨ Tanyakan ke AI: “${esc(q)}”</button></div>`:""}`}
+      ${AI_URL?`<div style="text-align:center;margin-top:16px"><button class="btn" id="cariAI" style="background:linear-gradient(135deg,#7c3aed,#1673c4);color:#fff;border:0">✨ Tanyakan ke ASKarim: “${esc(q)}”</button></div>`:""}`}
     </div>
   </main>`;
   $("#fcari").onsubmit=e=>{e.preventDefault();const v=$("#qbig").value.trim();location.hash="#/cari/"+encodeURIComponent(v)};
@@ -1332,7 +1332,7 @@ async function aiMuatPengetahuan(){
   try{const r=await fetch("data/pengetahuan_ai.md",{cache:"no-cache"});AI_PENGETAHUAN=r.ok?(await r.text()).slice(0,20000):""}catch(e){AI_PENGETAHUAN=""}
 }
 function aiSistem(q){
-  return `Anda adalah asisten analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara".
+  return `Nama Anda ASKarim, asisten AI analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara". Jika ditanya nama atau siapa Anda, perkenalkan diri sebagai ASKarim.
 Jawab dalam Bahasa Indonesia yang jelas dan ringkas. Gunakan HANYA data dan catatan pengetahuan di bawah. Jika informasi tidak tersedia, katakan terus terang; jangan mengarang angka atau fakta.
 Pertanyaan tentang web ini, pemiliknya, cara pakai, atau istilah: jawab dari bagian "PENGETAHUAN TENTANG WEB".
 Jika pengguna menanyakan tahun yang datanya belum ada, sebutkan data terbaru yang tersedia (beserta tahunnya) sebagai gantinya.
@@ -1360,7 +1360,7 @@ function aiMd(t){
 const AI_SARAN=["Pemda mana yang paling mandiri secara fiskal tahun terakhir?","Bagaimana tren belanja pegawai Nunukan dari tahun ke tahun?","Bandingkan PAD per kapita semua Pemda","Kenapa SiLPA Malinau besar?"];
 function aiRender(){
   const box=$("#aiMsgs");if(!box)return;
-  box.innerHTML=(AI_RIWAYAT.length?"":`<div class="ai-m a"><p>Halo! Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p></div><div class="ai-sug">${AI_SARAN.map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div>`)
+  box.innerHTML=(AI_RIWAYAT.length?"":`<div class="ai-m a"><p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p></div><div class="ai-sug">${AI_SARAN.map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div>`)
     +AI_RIWAYAT.map(m=>`<div class="ai-m ${m.role==="user"?"u":"a"}${m.err?" err":""}">${m.role==="user"?esc(m.text):aiMd(m.text)}</div>`).join("")
     +(aiSibuk?`<div class="ai-m a"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>`:"");
   box.scrollTop=box.scrollHeight;
@@ -1381,11 +1381,11 @@ async function aiTanya(q){
 function aiBuka(){
   if(document.querySelector(".ai-pan"))return;
   const d=document.createElement("div");d.className="ai-pan";
-  d.innerHTML=`<div class="ai-head"><span>✨</span><b>Tanya AI</b><button id="aiBaru" title="Percakapan baru">↺ Baru</button><button id="aiTutup" title="Tutup">✕</button></div>
+  d.innerHTML=`<div class="ai-head"><span>✨</span><b>ASKarim <small style="opacity:.75;font-size:.72rem;font-weight:500">· asisten AI</small></b><button id="aiBaru" title="Percakapan baru">↺ Baru</button><button id="aiTutup" title="Tutup">✕</button></div>
     <div class="ai-msgs" id="aiMsgs"></div>
     ${AI_URL?`<div class="ai-in"><textarea id="aiQ" placeholder="Tulis pertanyaan… (Enter untuk kirim)"></textarea><button id="aiKirim">Kirim</button></div>
     <div class="ai-foot">Jawaban dibuat AI dari data di web ini dan bisa keliru. Cek kembali angka penting di menu terkait.</div>`
-    :`<div class="ai-foot" style="padding:14px">⚙️ Tanya AI belum diaktifkan. Isi <b>AI_URL</b> di bagian PENGATURAN pada index.html dengan alamat Cloudflare Worker.</div><button id="aiKirim" hidden></button>`}`;
+    :`<div class="ai-foot" style="padding:14px">⚙️ ASKarim belum diaktifkan. Isi <b>AI_URL</b> di bagian PENGATURAN pada index.html dengan alamat Cloudflare Worker.</div><button id="aiKirim" hidden></button>`}`;
   document.body.appendChild(d);$("#aiFab").style.display="none";aiRender();
   const q=$("#aiQ");if(q){q.focus();q.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();const v=q.value;q.value="";aiTanya(v)}}}
   $("#aiKirim").onclick=()=>{const v=q.value;q.value="";aiTanya(v)};
