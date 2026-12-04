@@ -222,6 +222,10 @@ table.heat td.hc.na{background:transparent;color:var(--muted);font-weight:400;cu
 .nav .nd-menu a:hover,.nav .nd-menu a.on{background:var(--hover)}
 .nav .nd-menu a.on{box-shadow:inset 3px 0 0 var(--primary2)}
 .nd-menu .ic{font-size:1.15rem;line-height:1.3}.nd-menu small{display:block;color:var(--muted);font-size:.76rem;margin-top:1px}
+.opd-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.opd-tools .sp{flex:1}
+.opd-tbl td:nth-child(2){min-width:250px}.opd-tbl td,.opd-tbl th{padding-top:8px;padding-bottom:8px}
+.opd-tbl td.n,.opd-tbl th.n{white-space:nowrap;font-variant-numeric:tabular-nums}.opd-tbl th[data-os]{cursor:pointer;user-select:none}.opd-tbl th[data-os]:hover{color:var(--text)}
+.sbar{display:flex;align-items:center;gap:8px;justify-content:flex-end}.sbar i{display:block;width:70px;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.sbar i b{display:block;height:100%;background:var(--w)}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
 th{background:var(--hover);text-align:left;padding:11px 12px;font-size:.82rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap}
@@ -433,7 +437,7 @@ const KAT = {
   pembiayaan:{label:"Pembiayaan", warna:"#7c3aed"},
   koreksi:   {label:"Koreksi SiLPA", warna:"#64748b"},
 };
-const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"],["neraca","Neraca"],["peringatan","Peringatan"],["profil","Profil BPS"]];
+const TABS = [["ringkasan","Ringkasan"],["rasio","Rasio"],["pendapatan","Pendapatan"],["transfer","Transfer"],["belanja","Belanja"],["pembiayaan","Pembiayaan"],["opd","Per OPD"],["neraca","Neraca"],["peringatan","Peringatan"],["profil","Profil BPS"]];
 
 /* ---------- Baca file Excel LHP (format: Rekap + Rincian per kategori, tahun ke samping) ---------- */
 const LEWATI=/^(total|jumlah)|neto|surplus|sisa lebih|koreksi/i;
@@ -636,6 +640,7 @@ function renderDetail(id,tab){
   if(tab==="neraca"){tabNeraca(p);return}
   if(tab==="profil"){tabProfil(p);return}
   if(tab==="peringatan"){tabPeringatan(p);return}
+  if(tab==="opd"){tabOPD(p);return}
   if(!rows.length){$("#tabc").innerHTML=`<div class="card empty">Belum ada data untuk TA ${state.tahun}.</div>`;return}
   tab==="ringkasan"?tabRingkasan(p,rows):tab==="rasio"?tabRasio(p):tabKategori(p,tab,rowsTab);
 }
@@ -978,7 +983,7 @@ const SINONIM=[
   ["penduduk","populasi","jiwa","warga","kependudukan"],["pdrb","produk domestik","ekonomi","perekonomian"],["pertumbuhan ekonomi","pe","laju ekonomi"],
   ["luas","wilayah","km"],["kecamatan","desa","kelurahan","administrasi"],["kepadatan","padat"],
   ["gaji","pegawai","tunjangan","asn"],["dau","dana alokasi umum"],["dak","dana alokasi khusus"],["dbh","bagi hasil"],["pad","pendapatan asli daerah"],
-  ["silpa","sisa lebih"],["apbd","total apbd","pagu","anggaran belanja daerah"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan","proksi infrastruktur"],["risiko","peringatan","early warning","ews","rawan","prioritas"],["likuiditas","rasio lancar","lancar"],["opini","wtp","wdp","bpk","audit"],["spip","pengendalian intern","maturitas"],["apip","inspektorat","kapabilitas","iacm"],["tindak lanjut","rekomendasi","tl"],["tata kelola","governance"],
+  ["silpa","sisa lebih"],["apbd","total apbd","pagu","anggaran belanja daerah"],["opd","skpd","perangkat daerah","dinas","badan"],["utang","hutang","kewajiban"],["bansos","bantuan sosial"],["btt","tidak terduga","tak terduga"],["infrastruktur","jalan","irigasi","jaringan","proksi infrastruktur"],["risiko","peringatan","early warning","ews","rawan","prioritas"],["likuiditas","rasio lancar","lancar"],["opini","wtp","wdp","bpk","audit"],["spip","pengendalian intern","maturitas"],["apip","inspektorat","kapabilitas","iacm"],["tindak lanjut","rekomendasi","tl"],["tata kelola","governance"],
   ["gedung","bangunan"],["kendaraan","peralatan","mesin"],["kas","uang","bank"],["piutang","tagihan"],["aset","aktiva","harta"],["ekuitas","modal bersih"],
   ["desa","dana desa","ke desa"],["hibah"],["pajak"],["retribusi"],["kemandirian","mandiri","ketergantungan"],["penyerapan","serapan","realisasi"],
   ["belanja modal","investasi","capex"],["transfer","bantuan keuangan"],["insentif","dana insentif"],
@@ -1001,12 +1006,13 @@ function uraiQ(q){
 function cocok(teks,q){const t=norm(teks),Q=typeof q==="string"?uraiQ(q):q;
   if(!Q.kata.length)return false;return Q.kata.every(w=>varian(w).some(v=>t.includes(v)))}
 function sorot(teks,q){let s=esc(teks);uraiQ(q).kata.flatMap(varian).filter(w=>w.length>1).sort((a,b)=>b.length-a.length).forEach(w=>{s=s.replace(new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig"),"<mark>$1</mark>")});return s}
-const LABEL_KAT=k=>k==="neraca"?"Neraca":KAT[k]?KAT[k].label:k;
+const LABEL_KAT=k=>k==="neraca"?"Neraca":k==="opd"?"Per OPD":KAT[k]?KAT[k].label:k;
 function semuaBaris(){
   const out=[];
   PEMDA.forEach(p=>{
     (DATA[p.id]||[]).forEach(x=>{if(x.kategori!=="koreksi")out.push({p,tahun:x.tahun,sumber:"LRA",kategori:x.kategori,kelompok:x.kelompok,uraian:x.uraian,anggaran:x.anggaran,realisasi:x.realisasi})});
     (NERACA[p.id]||[]).forEach(x=>out.push({p,tahun:x.tahun,sumber:"Neraca",kategori:"neraca",kelompok:x.kelompok,uraian:x.uraian,anggaran:null,realisasi:x.nilai}));
+    Object.entries(OPD[p.id]||{}).forEach(([t,o])=>Object.entries(o).forEach(([j,a])=>a.forEach(x=>out.push({p,tahun:+t,sumber:"OPD",kategori:"opd",kelompok:j+" per OPD",uraian:x.opd,anggaran:x.a,realisasi:x.r}))));
   });
   return out;
 }
@@ -1103,12 +1109,12 @@ function renderCari(q){
       <div class="toolbar">
         <h3>${hasil.length.toLocaleString("id-ID")} pos anggaran/neraca untuk “${esc(q)}”${Q.pemda.length||Q.tahun.length?`<br><small class="muted" style="font-weight:500">Filter otomatis: ${[...Q.pemda.map(id=>PEMDA.find(p=>p.id===id).nama),...Q.tahun.map(t=>"TA "+t)].join(" · ")}</small>`:""}</h3><div class="sp"></div>
         <select class="sel" id="fth"><option value="">Semua tahun</option>${thList.map(t=>`<option ${+F.tahun===t?"selected":""}>${t}</option>`).join("")}</select>
-        <select class="sel" id="fsb"><option value="">LRA & Neraca</option><option ${F.sumber==="LRA"?"selected":""}>LRA</option><option ${F.sumber==="Neraca"?"selected":""}>Neraca</option></select>
+        <select class="sel" id="fsb"><option value="">Semua sumber</option><option ${F.sumber==="LRA"?"selected":""}>LRA</option><option ${F.sumber==="Neraca"?"selected":""}>Neraca</option><option ${F.sumber==="OPD"?"selected":""}>OPD</option></select>
         ${exportMenu(EXP)}
       </div>
       ${hasil.length?`<div class="tbl-wrap"><table><thead><tr><th>Pemda</th><th>Tahun</th><th>Kategori</th><th>Uraian</th><th class="n">Anggaran</th><th class="n">Realisasi / Nilai</th><th class="n">%</th></tr></thead><tbody>
         ${hasil.slice(0,MAX).map((x,i)=>{const pp=x.anggaran?pct(x.realisasi,x.anggaran):null;return `<tr class="item" data-r="${i}"><td><div style="display:flex;align-items:center;gap:8px">${logo(x.p,24)}${esc(x.p.id==="kaltara"?"Prov. Kaltara":x.p.nama.replace(/^Kabupaten /,"Kab. "))}</div></td>
-          <td>${x.tahun}</td><td><span class="kat" style="--w:${x.sumber==="Neraca"?"#0e7490":KAT[x.kategori].warna}">${LABEL_KAT(x.kategori)}</span></td>
+          <td>${x.tahun}</td><td><span class="kat" style="--w:${x.sumber==="Neraca"?"#0e7490":x.sumber==="OPD"?"#7c3aed":KAT[x.kategori].warna}">${LABEL_KAT(x.kategori)}</span></td>
           <td>${sorot(x.uraian,q)}<br><small class="muted">${esc(x.kelompok)}</small></td><td class="n">${x.anggaran==null?"–":fmtRp(x.anggaran)}</td><td class="n">${fmtRp(x.realisasi)}</td>
           <td class="n" style="color:${pp==null?"var(--muted)":warnaP(pp)};font-weight:700">${pp==null?"–":fmtP(pp)}</td></tr>`}).join("")}
       </tbody></table></div>${hasil.length>MAX?`<p class="muted" style="margin-top:10px;font-size:.85rem">Menampilkan ${MAX} dari ${hasil.length} hasil. Persempit pencarian atau gunakan filter; export Excel tetap berisi semua hasil.</p>`:""}
@@ -1124,6 +1130,7 @@ function renderCari(q){
     $("#fth").onchange=e=>{F.tahun=e.target.value;render()};
     $("#fsb").onchange=e=>{F.sumber=e.target.value;render()};
     document.querySelectorAll("tr[data-r]").forEach(tr=>tr.onclick=()=>{const x=hasil[+tr.dataset.r];state.tahun=x.tahun;
+      if(x.sumber==="OPD"){opdState.q=x.uraian;opdState.jenis=x.kelompok.replace(" per OPD","");pergi(`#/p/${x.p.id}/opd`,"");return}
       pergi(`#/p/${x.p.id}/${x.sumber==="Neraca"?"neraca":x.kategori}`,x.sumber==="Neraca"?"":x.uraian)});
   }else $("#qbig").focus();
 }
@@ -1179,8 +1186,8 @@ const PROFIL_FILE="data/profil_bps.xlsx";
 let PROFIL={}, EDISI=[], edisiAktif=null;
 const ADITIF=new Set(["luas","kecamatan","desa","kelurahan","penduduk","pdrb"]);
 /* arah: 1 = makin tinggi makin baik, -1 = makin rendah makin baik, 0 = netral */
-const ARAH={ipm:1,miskin:-1,tpt:-1,pe:1,pdrb_kap:1,laju_pdd:0,kepadatan:0,bel_kap:0,pad_kap:1,bel_pdrb:0};
-const DES={luas:2,kecamatan:0,desa:0,kelurahan:0,penduduk:1,laju_pdd:2,ipm:2,miskin:2,tpt:2,pdrb:2,pe:2,kepadatan:0,pdrb_kap:2,bel_kap:2,pad_kap:2,bel_pdrb:2};
+const ARAH={ipm:1,miskin:-1,tpt:-1,pe:1,pdrb_kap:1,ahh:1,melek:1,tpak:1,jml_miskin:-1,inflasi:0,laju_pdd:0,kepadatan:0,bel_kap:0,pad_kap:1,bel_pdrb:0};
+const DES={ahh:2,melek:2,tpak:2,jml_miskin:2,inflasi:2,luas:2,kecamatan:0,desa:0,kelurahan:0,penduduk:1,laju_pdd:2,ipm:2,miskin:2,tpt:2,pdrb:2,pe:2,kepadatan:0,pdrb_kap:2,bel_kap:2,pad_kap:2,bel_pdrb:2};
 const fmtN=(v,d=2)=>v==null||isNaN(v)?"–":(+v).toLocaleString("id-ID",{minimumFractionDigits:d,maximumFractionDigits:d});
 function bacaProfil(aoa){
   const h=aoa.findIndex(r=>r&&String(r[0]??"").trim().toLowerCase()==="kode");if(h<0)return null;
@@ -1201,8 +1208,16 @@ async function muatProfil(){
 }
 /* indikator turunan: statistik × keuangan (realisasi LRA pada tahun data yang sama) */
 function profilLengkap(ed){
-  const D=PROFIL[ed];if(!D)return null;
-  const o={...D}, th=Math.max(...Object.values(D).map(x=>x.tahun||0))||null;
+  const D0=PROFIL[ed];if(!D0)return null;
+  /* nilai kosong di edisi ini diisi dari edisi sebelumnya (ditandai tahun asalnya) */
+  const lama=EDISI.slice(0,EDISI.indexOf(ed)).reverse(), D={};
+  [...new Set([ed,...lama].flatMap(e=>Object.keys(PROFIL[e])))].forEach(k=>{
+    const base=D0[k]||lama.map(e=>PROFIL[e][k]).find(Boolean), x={...base,val:{},asal:{}};
+    PEMDA.forEach(p=>{let v=D0[k]?D0[k].val[p.id]:null,a=D0[k]?D0[k].tahun:null;
+      if(v==null)for(const e of lama){const y=PROFIL[e][k];if(y&&y.val[p.id]!=null){v=y.val[p.id];a=y.tahun;break}}
+      x.val[p.id]=v;x.asal[p.id]=v==null?null:a});
+    D[k]=x});
+  const o={...D}, th=Math.max(...Object.values(D0).map(x=>x.tahun||0))||null;
   const g=(k,id)=>D[k]?D[k].val[id]:null, mk=(kode,label,satuan,ket,f)=>{const val={};PEMDA.forEach(p=>{const v=f(p.id);val[p.id]=v==null||!isFinite(v)?null:v});o[kode]={kode,label,satuan,tahun:th,ket,sumber:"Dihitung",val,turunan:true}};
   const K=id=>{const r=rowsOf(id,th);return r.length?hitung(r).realisasi:null};
   mk("kepadatan","Kepadatan penduduk","jiwa/km²","Penduduk ÷ luas daratan",id=>g("penduduk",id)&&g("luas",id)?g("penduduk",id)*1000/g("luas",id):null);
@@ -1223,12 +1238,13 @@ function barCard(ind,me){
   const list=(ADITIF.has(ind.kode)?KAB():PEMDA).filter(p=>ind.val[p.id]!=null).sort((a,b)=>ind.val[b.id]-ind.val[a.id]);
   const mx=Math.max(...list.map(p=>Math.abs(ind.val[p.id])))||1, d=DES[ind.kode]??2;
   return `<div class="card pcard"><div class="card-head"><h3>${esc(ind.label)}</h3><small class="muted">${esc(ind.satuan)}${ind.ket?" · "+esc(ind.ket):""}</small></div>
-  ${list.map(p=>`<div class="pbr ${p.id===me?"me":""}" style="--w:${p.warna}"><span>${esc(namaPendek(p))}</span><div class="tr"><i data-w="${Math.abs(ind.val[p.id])/mx*100}%"></i></div><b>${fmtN(ind.val[p.id],d)}</b></div>`).join("")}
+  ${list.map(p=>`<div class="pbr ${p.id===me?"me":""}" style="--w:${p.warna}"><span>${esc(namaPendek(p))}</span><div class="tr"><i data-w="${Math.abs(ind.val[p.id])/mx*100}%"></i></div><b>${fmtN(ind.val[p.id],d)}${asalTag(ind,p.id,ind.tahun)}</b></div>`).join("")}
   <div class="note">${[ADITIF.has(ind.kode)&&ind.val.kaltara!=null?`Total Kaltara: <b>${fmtN(ind.val.kaltara,d)}</b>`:"",ARAH[ind.kode]===1?"Makin tinggi makin baik":ARAH[ind.kode]===-1?"Makin rendah makin baik":"",ind.sumber?`Sumber: ${esc(ind.sumber)}`:""].filter(Boolean).join(" · ")}</div></div>`;
 }
 function edisiChips(){return EDISI.length>1?`<div class="chips">${EDISI.map(e=>`<button class="chip ${e===edisiAktif?"on":""}" data-edisi="${esc(e)}">${esc(e.replace(/^DDA/i,"Dalam Angka"))}</button>`).join("")}</div>`:""}
 function profilSheet(P){return Object.values(P.D).map(x=>({"Indikator":x.label,"Satuan":x.satuan,"Tahun Data":x.tahun,"Keterangan":x.ket,...Object.fromEntries(PEMDA.map(p=>[p.nama,x.val[p.id]==null?"":+x.val[p.id].toFixed(4)])),"Sumber":x.sumber}))}
-const URUT_TABEL=["luas","kecamatan","desa","kelurahan","penduduk","laju_pdd","kepadatan","ipm","miskin","tpt","pdrb","pe","pdrb_kap"];
+const URUT_TABEL=["luas","kecamatan","desa","kelurahan","penduduk","laju_pdd","kepadatan","ipm","ahh","melek","miskin","jml_miskin","tpak","tpt","pdrb","pe","pdrb_kap","inflasi"];
+const asalTag=(x,id,th)=>x&&x.asal&&x.asal[id]&&th&&x.asal[id]!==th?`<sup class="muted" title="Memakai data tahun ${x.asal[id]} (edisi sebelumnya)" style="font-size:.68em;margin-left:2px">${x.asal[id]}</sup>`:"";
 const URUT_FISKAL=["bel_kap","pad_kap","bel_pdrb"];
 function renderProfil(){
   const P=edisiAktif&&profilLengkap(edisiAktif);
@@ -1236,14 +1252,14 @@ function renderProfil(){
   const {D,th}=P;
   bindExport([[`Profil Daerah ${edisiAktif}`,"Semua indikator, semua Pemda",()=>exportXLSX(`Profil_Daerah_${edisiAktif.replace(/\s/g,"_")}`,{[edisiAktif]:profilSheet(P)})]]);
   const baris=k=>{const x=D[k];if(!x)return "";const d=DES[k]??2;
-    return `<tr><td><b>${esc(x.label)}</b><br><small class="muted">${esc(x.satuan)}${x.ket?" · "+esc(x.ket):""}</small></td>${PEMDA.map(p=>`<td class="n">${fmtN(x.val[p.id],d)}</td>`).join("")}</tr>`};
+    return `<tr><td><b>${esc(x.label)}</b><br><small class="muted">${esc(x.satuan)}${x.ket?" · "+esc(x.ket):""}</small></td>${PEMDA.map(p=>`<td class="n">${fmtN(x.val[p.id],d)}${asalTag(x,p.id,th)}</td>`).join("")}</tr>`};
   $("#app").innerHTML=`
   <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>Profil Daerah</h1><p>Data pokok BPS — edisi ${esc(edisiAktif.replace(/^DDA/i,"Dalam Angka"))} (data tahun ${th})</p>${edisiChips()}</div></section>
   <main class="wrap">
     <div class="card" style="margin-top:-50px;margin-bottom:22px"><div class="card-head"><h3>Indikator Utama per Pemda</h3>${exportMenu(EXP)}</div>
       <div class="tbl-wrap"><table class="ptbl"><thead><tr><th>Indikator</th>${PEMDA.map(p=>`<th class="n" style="text-align:center;cursor:pointer" onclick="location.hash='#/p/${p.id}/profil'"><img src="${esc(p.logo)}" alt="" onerror="this.remove()">${esc(namaPendek(p))}</th>`).join("")}</tr></thead>
       <tbody>${URUT_TABEL.map(baris).join("")}<tr class="grp"><td colspan="${PEMDA.length+1}">Keuangan × Statistik (TA ${th})</td></tr>${URUT_FISKAL.map(baris).join("")}</tbody></table></div>
-      <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Indikator "Keuangan × Statistik" dihitung dari realisasi LRA (LHP audited) TA ${th} dibagi data BPS. Angka provinsi untuk PDRB adalah PDRB Provinsi (tidak sama persis dengan jumlah PDRB kabupaten/kota). Klik logo untuk melihat profil per Pemda.</p></div>
+      <p class="muted" style="font-size:.82rem;margin-top:10px">💡 Indikator "Keuangan × Statistik" dihitung dari realisasi LRA (LHP audited) TA ${th} dibagi data BPS. Angka provinsi untuk PDRB adalah PDRB Provinsi (tidak sama persis dengan jumlah PDRB kabupaten/kota). Angka bertanda tahun kecil (mis. <sup>2024</sup>) memakai edisi sebelumnya karena buku edisi terbaru Pemda tersebut belum diinput. Klik logo untuk melihat profil per Pemda.</p></div>
     <div class="pgrid">${["ipm","miskin","tpt","pe","pdrb_kap","bel_kap","pad_kap","bel_pdrb","penduduk","pdrb","kepadatan","luas"].filter(k=>D[k]).map(k=>barCard(D[k])).join("")}</div>
   </main>`;
   setTimeout(()=>document.querySelectorAll(".pbr i[data-w]").forEach(i=>i.style.width=i.dataset.w),30);
@@ -1252,12 +1268,12 @@ function tabProfil(p){
   const P=edisiAktif&&profilLengkap(edisiAktif);
   if(!P){$("#tabc").innerHTML=`<div class="card empty">🗺️ Data profil BPS belum tersedia.</div>`;return}
   const {D,th}=P, v=k=>D[k]?D[k].val[p.id]:null;
-  const kartu=(k,col)=>{const x=D[k];if(!x)return "";const d=DES[k]??2,pv=x.val.kaltara;
-    return `<div class="kpi" style="--k:${col}"><div class="lbl">${esc(x.label)}</div><div class="val">${fmtN(x.val[p.id],d)} <small style="font-size:.8rem;font-weight:500">${esc(x.satuan)}</small></div><div class="sub">${[x.ket?esc(x.ket):"",p.id!=="kaltara"&&pv!=null&&!ADITIF.has(k)?`Kaltara: ${fmtN(pv,d)}`:""].filter(Boolean).join(" · ")}${peringkat(x,p.id)}</div></div>`};
+  const kartu=(k,col)=>{const x=D[k];if(!x||(x.val[p.id]==null&&["inflasi","melek","ahh","tpak"].includes(k)))return "";const d=DES[k]??2,pv=x.val.kaltara;
+    return `<div class="kpi" style="--k:${col}"><div class="lbl">${esc(x.label)}</div><div class="val">${fmtN(x.val[p.id],d)}${asalTag(x,p.id,th)} <small style="font-size:.8rem;font-weight:500">${esc(x.satuan)}</small></div><div class="sub">${[x.ket?esc(x.ket):"",p.id!=="kaltara"&&pv!=null&&!ADITIF.has(k)?`Kaltara: ${fmtN(pv,d)}`:""].filter(Boolean).join(" · ")}${peringkat(x,p.id)}</div></div>`};
   $("#tabc").innerHTML=`
   <div class="card" style="margin-bottom:16px;padding:14px 22px"><p class="muted" style="font-size:.88rem">🗺️ Data pokok BPS edisi <b>${esc(edisiAktif.replace(/^DDA/i,"Dalam Angka"))}</b> (data tahun ${th}). Peringkat dihitung di antara 5 kabupaten/kota (1 = terbaik). ${EDISI.length>1?"":""}<a href="#/profil" style="color:var(--primary2);font-weight:600">Bandingkan semua Pemda →</a></p></div>
   <div class="kpis">${kartu("penduduk","#1673c4")}${kartu("luas","#0e7490")}${kartu("kepadatan","#64748b")}${kartu("pdrb","#16a34a")}${kartu("pe","#15803d")}${kartu("pdrb_kap","#65a30d")}
-    ${kartu("ipm","#7c3aed")}${kartu("miskin","#dc2626")}${kartu("tpt","#ea580c")}${kartu("bel_kap","#e8a317")}${kartu("pad_kap","#0b4f8a")}${kartu("bel_pdrb","#be123c")}</div>
+    ${kartu("ipm","#7c3aed")}${kartu("ahh","#9333ea")}${kartu("miskin","#dc2626")}${kartu("tpt","#ea580c")}${kartu("tpak","#f59e0b")}${kartu("inflasi","#0891b2")}${kartu("bel_kap","#e8a317")}${kartu("pad_kap","#0b4f8a")}${kartu("bel_pdrb","#be123c")}</div>
   <div class="card" style="margin-bottom:22px"><div class="card-head"><h3>Wilayah Administrasi</h3></div>
     <p>${fmtN(v("kecamatan"),0)} kecamatan · ${fmtN(v("desa"),0)} desa · ${fmtN(v("kelurahan"),0)} kelurahan</p></div>
   <div class="pgrid">${["ipm","miskin","tpt","pe","pdrb_kap","bel_kap"].filter(k=>D[k]).map(k=>barCard(D[k],p.id)).join("")}</div>`;
@@ -1297,6 +1313,8 @@ function aiKonteks(q){
     Object.values(P.D).forEach(x=>L.push([x.label+(x.ket?" ("+x.ket+")":""),x.satuan,...PEMDA.map(p=>x.val[p.id]==null?"":+x.val[p.id].toFixed(2))].join(";")))}
   // rincian per pos: hanya Pemda/tahun yang disebut (default: semua Pemda, tahun terakhir)
   const pp=pemdaDisebut.length?pemdaDisebut:PEMDA, tt=tahunDisebut.length?tahunDisebut:(pemdaDisebut.length?TAHUN:[TAHUN[TAHUN.length-1]]);
+  const opdL=[];pp.forEach(p=>Object.entries(OPD[p.id]||{}).forEach(([t,o])=>{if(tt.includes(+t)||!tahunDisebut.length)Object.entries(o).forEach(([j,a])=>a.forEach(x=>opdL.push([p.nama,t,j,x.opd,jt(x.a),jt(x.r)].join(";"))))}));
+  if(opdL.length){L.push("\n## PER OPD (juta Rp)");L.push("pemda;tahun;jenis;opd;anggaran;realisasi");L.push(...opdL.slice(0,400))}
   L.push(`\n## RINCIAN POS LRA (juta Rp) untuk ${pp.map(p=>p.nama).join(", ")} tahun ${tt.join(", ")}`);
   L.push("pemda;tahun;kategori;kelompok;uraian;anggaran;realisasi");
   pp.forEach(p=>tt.forEach(t=>rowsOf(p.id,t).forEach(x=>L.push([p.nama,t,x.kategori,x.kelompok,x.uraian,jt(x.anggaran),jt(x.realisasi)].join(";")))));
@@ -1681,6 +1699,65 @@ function renderCetak(id){
 function setFmtBtn(){const b=$("#fmtBtn");if(b){b.innerHTML=FMT_PENUH?"<b>1.234,56</b>":"<b>1,2 M</b>";b.classList.add("fmt-btn")}document.body.classList.toggle("fmt-penuh",FMT_PENUH)}
 setFmtBtn();
 $("#fmtBtn").onclick=()=>{FMT_PENUH=!FMT_PENUH;try{localStorage.setItem("fmtPenuh",FMT_PENUH?"1":"0")}catch(_){}setFmtBtn();toast(FMT_PENUH?"🔢 Angka ditampilkan lengkap sampai sen":"🔢 Angka ditampilkan ringkas (T/M/Jt)");render()};
+
+/* =====================================================================
+   PER OPD — data/opd.xlsx sheet "OPD":
+   Kode | Pemda | Tahun | Jenis | OPD | Anggaran | Realisasi | Sumber
+   ===================================================================== */
+let OPD={};            // OPD[id][tahun][jenis] = [{opd,a,r,src}]
+let opdState={jenis:null,q:"",sort:"r",dir:-1};
+async function muatOPD(){
+  try{const res=await fetch("data/opd.xlsx",{cache:"no-cache"});if(!res.ok||!window.XLSX)return;
+    const wb=XLSX.read(await res.arrayBuffer(),{type:"array"});const n=wb.SheetNames.find(x=>x.trim().toLowerCase()==="opd")||wb.SheetNames[0];
+    const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null});const h=a.findIndex(r=>r&&String(r[0]??"").trim().toLowerCase()==="kode");if(h<0)return;
+    const hd=a[h].map(v=>String(v??"").trim().toLowerCase()),c=k=>hd.indexOf(k),num=v=>v===null||v===""||isNaN(+v)?null:+v;
+    a.slice(h+1).forEach(r=>{if(!r||!r[0]||!r[c("opd")])return;const id=String(r[0]).trim(),t=+r[c("tahun")],j=String(r[c("jenis")]||"Belanja").trim();if(!t)return;
+      ((OPD[id]=OPD[id]||{})[t]=OPD[id][t]||{});(OPD[id][t][j]=OPD[id][t][j]||[]).push({opd:String(r[c("opd")]).trim(),a:num(r[c("anggaran")]),r:num(r[c("realisasi")])||0,src:String(r[c("sumber")]||"")})});
+  }catch(e){console.warn("Gagal membaca opd.xlsx",e)}
+}
+const opdNorm=s=>norm(s).replace(/kabupaten|provinsi|kota|kalimantan utara|bulungan|tarakan|malinau|nunukan|tana tidung/g,"").replace(/[^a-z0-9]/g,"");
+function tabOPD(p){
+  const D=OPD[p.id]||{}, th=state.tahun, thAda=Object.keys(D).map(Number).sort();
+  if(!thAda.length){$("#tabc").innerHTML=`<div class="card empty">🏢 Data per OPD untuk ${esc(p.nama)} belum tersedia.<br><span style="font-size:.88rem">Isi sheet <b>OPD</b> di <b>data/opd.xlsx</b> (sumber: CaLK, lampiran Perda Pertanggungjawaban APBD, atau LRA per SKPD dari BPKAD).</span></div>`;return}
+  const T=D[th];
+  if(!T){$("#tabc").innerHTML=`<div class="card empty">🏢 Data per OPD TA ${th} belum tersedia.<br>Tersedia untuk: ${thAda.map(t=>`<button class="btn" data-thn="${t}" style="margin:8px 4px 0">${t}</button>`).join("")}</div>`;return}
+  const jenisAda=Object.keys(T);if(!jenisAda.includes(opdState.jenis))opdState.jenis=jenisAda.includes("Belanja")?"Belanja":jenisAda[0];
+  const J=opdState.jenis, isPend=/pendapatan/i.test(J), rows=T[J], prev=(D[th-1]||{})[J]||[];
+  const prevMap=Object.fromEntries(prev.map(x=>[opdNorm(x.opd),x.r]));
+  const totA=rows.reduce((s,x)=>s+(x.a||0),0), totR=rows.reduce((s,x)=>s+x.r,0), adaA=rows.some(x=>x.a);
+  const data=rows.map(x=>({...x,pct:x.a?x.r/x.a*100:null,porsi:totR?x.r/totR*100:0,lalu:prevMap[opdNorm(x.opd)]??null})).map(x=>({...x,tumbuh:x.lalu?(x.r-x.lalu)/x.lalu*100:null}));
+  const ambang=isPend?[100,90]:[90,80], warna=v=>v==null?"var(--muted)":v>=ambang[0]?"#16a34a":v>=ambang[1]?"#d97706":"#dc2626";
+  const rendah=data.filter(x=>x.pct!=null&&x.pct<ambang[1]);
+  const RW=rowsOf(p.id,th),H=hitung(RW), lra=!RW.length?null:isPend?H.realisasi.pendapatan:/^belanja$/i.test(J)?H.realisasi.belanja:null;
+  const q=norm(opdState.q), k=opdState.sort, d=opdState.dir;
+  const tampil=data.filter(x=>!q||norm(x.opd).includes(q)).sort((a,b)=>k==="opd"?d*a.opd.localeCompare(b.opd):d*(((a[k]??-1e18))-((b[k]??-1e18))));
+  const sh=(key,lbl,n=true)=>`<th class="${n?"n":""}" data-os="${key}">${lbl}${k===key?(d>0?" ▲":" ▼"):""}</th>`;
+  bindExport([[`${J} per OPD TA ${th}`,"Tabel sesuai urutan",()=>exportXLSX(`${p.nama}_${J}_per_OPD_${th}`,{[`${J} ${th}`]:tampil.map((x,i)=>({"No":i+1,"OPD":x.opd,"Anggaran":x.a??"","Realisasi":x.r,[isPend?"Capaian (%)":"Serapan (%)"]:x.pct==null?"":+x.pct.toFixed(2),"Porsi (%)":+x.porsi.toFixed(2),[`Realisasi ${th-1}`]:x.lalu??"","Pertumbuhan (%)":x.tumbuh==null?"":+x.tumbuh.toFixed(2),"Sumber":x.src}))})],
+    ["Semua data OPD Pemda ini","Semua tahun & jenis",()=>exportXLSX(`${p.nama}_Data_OPD`,{"OPD":Object.entries(D).flatMap(([t,o])=>Object.entries(o).flatMap(([j,a])=>a.map(x=>({"Tahun":+t,"Jenis":j,"OPD":x.opd,"Anggaran":x.a??"","Realisasi":x.r,"Sumber":x.src}))))})]]);
+  $("#tabc").innerHTML=`
+  <div class="opd-tools">
+    <div class="chips" style="margin:0">${jenisAda.map(j=>`<button class="chip ${j===J?"on":""}" data-ojenis="${esc(j)}" style="color:var(--text);border-color:var(--line);background:${j===J?"var(--primary2)":"var(--card)"};${j===J?"color:#fff":""}">${esc(j)}</button>`).join("")}</div>
+    <span class="sp"></span><input class="search" id="opdQ" placeholder="Cari OPD…" value="${esc(opdState.q)}" style="max-width:260px">${exportMenu(EXP)}</div>
+  <div class="kpis">
+    ${kpi(`Jumlah OPD`,0,`${J} TA ${th}`,"#64748b",null).replace(/data-count="0">[^<]*</,`>${rows.length}<`)}
+    ${adaA?kpi(isPend?"Target pendapatan OPD":"Anggaran OPD",totA,"Jumlah seluruh OPD","#1673c4",null):""}
+    ${kpi("Realisasi OPD",totR,adaA?`${isPend?"capaian":"serapan"} ${fmtP(totR/totA*100)}`:"",isPend?"#16a34a":"#e8a317",adaA?totR/totA*100:null)}
+    ${kpi(isPend?"OPD di bawah target 90%":"OPD serapan < 80%",0,rendah.length?rendah.slice(0,3).map(x=>x.opd).join(", ")+(rendah.length>3?", …":""):"Tidak ada","#dc2626",null).replace(/data-count="0">[^<]*</,`>${rendah.length} OPD<`)}
+  </div>
+  ${lra!=null?`<p class="muted" style="font-size:.84rem;margin:-12px 0 14px">Pembanding LRA: realisasi ${isPend?"pendapatan":"belanja (di luar transfer)"} TA ${th} = <b>${fmtS(lra)}</b>${Math.abs(lra-totR)>1?` · selisih dengan jumlah OPD ${fmtS(lra-totR)} (pos yang dicatat di luar OPD, mis. PPKD/BUD)`:" · cocok ✅"}</p>`:""}
+  <div class="card" style="margin-bottom:22px"><div class="tbl-wrap"><table class="opd-tbl"><thead><tr><th>#</th>${sh("opd","OPD",false)}${adaA?sh("a","Anggaran"):""}${sh("r","Realisasi")}${adaA?sh("pct",isPend?"Capaian":"Serapan"):""}${sh("porsi","Porsi")}${prev.length?sh("lalu","Realisasi "+(th-1))+sh("tumbuh","Tumbuh"):""}</tr></thead><tbody>
+    ${tampil.map((x,i)=>`<tr><td class="muted">${i+1}</td><td><b>${esc(x.opd)}</b></td>${adaA?`<td class="n">${x.a==null?"–":fmtS(x.a)}</td>`:""}<td class="n">${fmtS(x.r)}</td>
+      ${adaA?`<td class="n"><div class="sbar" style="--w:${warna(x.pct)}"><b style="color:${warna(x.pct)}">${x.pct==null?"–":fmtP(x.pct)}</b><i><b style="width:${Math.min(100,x.pct||0)}%"></b></i></div></td>`:""}
+      <td class="n">${fmtP(x.porsi)}</td>${prev.length?`<td class="n">${x.lalu==null?"–":fmtS(x.lalu)}</td><td class="n" style="color:${x.tumbuh==null?"":x.tumbuh>=0?"var(--good)":"var(--bad)"}">${x.tumbuh==null?"–":(x.tumbuh>=0?"+":"")+fmtP(x.tumbuh)}</td>`:""}</tr>`).join("")}
+    <tr class="grp"><td></td><td>Jumlah (${tampil.length} OPD)</td>${adaA?`<td class="n">${fmtS(tampil.reduce((s,x)=>s+(x.a||0),0))}</td>`:""}<td class="n">${fmtS(tampil.reduce((s,x)=>s+x.r,0))}</td>${adaA?"<td></td>":""}<td></td>${prev.length?"<td></td><td></td>":""}</tr>
+  </tbody></table></div>
+  <p class="muted" style="font-size:.8rem;margin-top:8px">Sumber: ${esc([...new Set(rows.map(x=>x.src).filter(Boolean))].join("; ")||"data/opd.xlsx")}. Klik judul kolom untuk mengurutkan. ${isPend?"Capaian":"Serapan"}: hijau ≥ ${ambang[0]}%, kuning ${ambang[1]}–${ambang[0]}%, merah &lt; ${ambang[1]}%.</p></div>`;
+  const qi=$("#opdQ");qi.oninput=()=>{opdState.q=qi.value;const pos=qi.selectionStart;tabOPD(p);const n=$("#opdQ");n.focus();n.setSelectionRange(pos,pos)};
+  document.querySelectorAll("[data-os]").forEach(el=>el.onclick=()=>{const kk=el.dataset.os;if(opdState.sort===kk)opdState.dir*=-1;else{opdState.sort=kk;opdState.dir=kk==="opd"?1:-1}tabOPD(p)});
+  document.querySelectorAll("[data-ojenis]").forEach(el=>el.onclick=()=>{opdState.jenis=el.dataset.ojenis;tabOPD(p)});
+  animate();
+}
+
 /* ---------- Router & event global ---------- */
 function render(){
   charts.forEach(c=>c.destroy());charts=[];
@@ -1848,6 +1925,7 @@ async function mulai(){
   }));
   await muatProfil();
   await muatTK();
+  await muatOPD();
   TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
   TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
   if(!TAHUN.length){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:560px">📂 Belum ada data yang bisa dibaca.<br>Pastikan file Excel sudah diupload ke folder <b>data/</b>${gagal.length?`<br><small>Gagal membaca: ${esc(gagal.join(", "))}</small>`:""}</div></div>`;return}
