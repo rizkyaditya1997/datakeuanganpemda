@@ -1402,14 +1402,19 @@ function aiGayaAktif(){
   return g.find(x=>x.nama===n)||g[0];
 }
 function aiGayaTeks(){
-  const g=aiGayaAktif(),pg=panggilan();
-  const info=`PENGGUNA: ${PENGGUNA.nama||"(tanpa nama)"}. Panggil pengguna "${pg}"${pg==="mbak"?' (perempuan) — setiap contoh "mas" di gaya bicara di bawah ganti menjadi "mbak"':""}.\n`;
+  const g=aiGayaAktif(),I=infoPanggilan(),pg=I.s;
+  const sapa=pg==="Bapak/Ibu"?"Bapak/Ibu":`${pg} ${I.sebut}`.trim();
+  const info=`PENGGUNA: ${PENGGUNA.nama||"(tanpa nama)"}${I.peg?` — ${I.peg.jabatan||""}${I.peg.bidang?", "+I.peg.bidang:""}`:""}.
+PANGGILAN: sapa pengguna "${sapa}" (cukup "${pg==="Bapak/Ibu"?"Bapak/Ibu":pg.toLowerCase()}" di tengah kalimat). Setiap contoh sapaan "mas" pada gaya bicara di bawah GANTI menjadi "${pg==="Bapak/Ibu"?"Bapak/Ibu":pg.toLowerCase()}".
+${I.senior?`Pengguna ini pejabat/pegawai senior: tetap ramah sesuai gaya, tetapi lebih hormat — JANGAN memanggil "ketua"/"Yang Mulia", jangan bercanda berlebihan, kurangi singkatan gaul, gunakan "izin ${pg==="Bapak/Ibu"?"Bapak/Ibu":pg.toLowerCase()}" dan "baik ${pg==="Bapak/Ibu"?"Bapak/Ibu":pg.toLowerCase()}".`:""}
+`;
   const aman="BATAS (selalu berlaku): dilarang kata kasar/jorok, candaan seksual, menghina orang/instansi, komentar politik, atau membocorkan hal pribadi siapa pun. Gaya bicara tidak boleh mengubah akurasi data.";
   return info+(g&&g.isi?`GAYA BICARA "${g.nama}" (wajib diikuti):\n${g.isi}\n${aman}\n`:aman+"\n");
 }
 function aiSapaan(){
   const g=aiGayaAktif();
-  return g&&g.sapa?aiMd(sesuaikanPanggilan(g.sapa)):`<p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
+  if(g&&g.sapa){const I=infoPanggilan(),lengkap=(I.s+(I.sebut?" "+I.sebut:""));return aiMd(sesuaikanPanggilan(g.sapa.replace(/\b[Mm]as\b/,lengkap)))}
+  return g&&g.sapa?"":`<p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
 }
 function aiSistem(q){
   return `Nama Anda ASKarim, asisten AI analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara". Jika ditanya nama atau siapa Anda, perkenalkan diri sebagai ASKarim.
@@ -1440,7 +1445,8 @@ function aiMd(t){
 const AI_SARAN=["Pemda mana yang paling mandiri secara fiskal tahun terakhir?","Bagaimana tren belanja pegawai Nunukan dari tahun ke tahun?","Bandingkan PAD per kapita semua Pemda","Kenapa SiLPA Malinau besar?"];
 const KATA_TUNGGU=["Tunggu dulu {p}","Sebentar {p}","Wait {p}, tak cek dulu","Bentar ya {p} 🙏","Lagi dibuka datanya {p}","Ok ok, sebentar","Tak hitung dulu {p}","Sabar ya {p}, hampir siap 😅"];
 let aiKataI=0,aiKataJam=null;
-function aiKataTunggu(){return KATA_TUNGGU[aiKataI%KATA_TUNGGU.length].replace("{p}",panggilan())}
+const KATA_TUNGGU_SOPAN=["Mohon ditunggu {p} 🙏","Sebentar {p}","Izin {p}, sedang dicek datanya","Baik {p}, sedang diproses","Sedang dihitung {p}","Mohon izin sebentar {p} 🙏"];
+function aiKataTunggu(){const I=infoPanggilan(),p=I.s,L=I.senior?KATA_TUNGGU_SOPAN:KATA_TUNGGU;return L[aiKataI%L.length].replace("{p}",p==="Mas"||p==="Mbak"?p.toLowerCase():p)}
 function aiPutarKata(on){clearInterval(aiKataJam);if(!on)return;aiKataI=Math.floor(Math.random()*KATA_TUNGGU.length);
   aiKataJam=setInterval(()=>{const e=document.getElementById("aiTunggu");if(!e)return;e.classList.add("ganti");
     setTimeout(()=>{aiKataI++;e.textContent=aiKataTunggu();e.classList.remove("ganti")},250)},1800)}
@@ -1948,19 +1954,44 @@ async function masukGoogle(){
   }
   if(document.body.contains(go)){go.disabled=false;sp.textContent=lbl}
 }
-/* ---------- Panggilan pengguna (Mas / Mbak) ---------- */
+/* ---------- Panggilan pengguna (Pak/Bu/Mas/Mbak) dari daftar pegawai ---------- */
 let PENGGUNA={nama:"",email:""};
-const NAMA_CEWE=/^(siti|sri|dewi|putri|ayu|rina|rini|fitri|fitria|wulan|indah|lestari|ratna|ani|yuni|yulia|yuliana|novi|novita|diah|dyah|desi|devi|vivi|fifi|elmi|ruth|aina|stev|stevani|stevi|lutfiah|nadira|maria|kartika|nurul|siska|anisa|annisa|nisa|aisyah|aisah|fatimah|khadijah|ratih|rahma|rahmawati|eva|evi|mega|melati|mawar|intan|citra|nia|tika|tia|lia|lisa|linda|sinta|shinta|santi|susi|susanti|tuti|endah|endang|nining|ningsih|wati|yanti|sari|nurhayati|mira|maya|nanda|amelia|amel|bella|cindy|dina|dini|elsa|febri|febriani|gita|hana|hani|ika|ira|irma|jihan|kiki|laras|larasati|lusi|mila|nabila|nadia|naila|novia|olivia|puspita|ratu|rika|risa|riska|salsa|salma|sekar|tari|tania|ulfa|vera|wening|widya|yohana|yunita|zahra|zahara|zaskia|magdalena|elisabeth|cristina|kristina)$/i;
-function tebakPanggilan(nama){
-  const kata=String(nama||"").toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
-  if(kata.some(k=>NAMA_CEWE.test(k)||/(wati|ningsih|yanti|ningrum|ningtyas|astuti)$/.test(k)))return "mbak";
-  return "mas";
+const NAMA_CEWE=/^(siti|sri|dewi|putri|ayu|rina|rini|fitri|fitria|wulan|indah|lestari|ratna|ani|yuni|yulia|yuliana|novi|novita|diah|dyah|desi|devi|vivi|fifi|elmi|ruth|aina|stev|stevani|stevi|lutfiah|nadira|maria|kartika|nurul|siska|anisa|annisa|nisa|aisyah|aisah|fatimah|khadijah|ratih|rahma|rahmawati|eva|evi|mega|melati|mawar|intan|citra|nia|tika|tia|lia|lisa|linda|sinta|shinta|santi|susi|susanti|tuti|endah|endang|nining|ningsih|wati|yanti|sari|nurhayati|mira|maya|nanda|amelia|amel|amanda|bella|cindy|dina|dinda|dini|elsa|febri|febriani|gita|gisyla|hana|hani|ika|ira|irma|jihan|kiki|laras|larasati|lusi|mila|nabila|nadia|naila|novia|olivia|puspita|ratu|rika|risa|riska|salsa|salma|sabila|sekar|tari|tania|ulfa|vera|wening|widya|yohana|yunita|yenni|zahra|zahara|zaskia|magdalena|elisabeth|cristina|kristina|florensia|merriani|annisa|syifa|paridhotul|inayah|desfia|vanessa|evelyn|indriani|fauziyah|ana|soeatmi|hariyati|ridawati)$/i;
+const tebakJK=nama=>String(nama||"").toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean).some(k=>NAMA_CEWE.test(k)||/(wati|ningsih|yanti|yati|ningrum|ningtyas|astuti)$/.test(k))?"P":"L";
+const normNama=t=>String(t||"").toLowerCase().replace(/,.*$/,"").replace(/[^a-z\s]/g," ").replace(/\s+/g," ").trim();
+const AWALAN=/^(muhammad|mohammad|mochammad|mohamad|muhamad|moh|muh|m|rd|raden|h|hj|dr|ir|cut|teuku|tengku|andi|i|gusti|ni|ngakan)$/;
+const sebutan=nama=>{const k=String(nama||"").replace(/[.,]/g," ").split(/\s+/).filter(Boolean);const i=k.findIndex(x=>!AWALAN.test(x.toLowerCase()));const w=k[i>=0?i:0]||"";return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()};
+/* cocokkan akun Google ke daftar pegawai (nama lengkap atau email nama.belakang) */
+function cariPegawai(){
+  const D=(KONTEN.panggilan&&KONTEN.panggilan.daftar)||[];if(!D.length)return null;
+  const nm=normNama(PENGGUNA.nama),em=String(PENGGUNA.email||"").split("@")[0].toLowerCase().split(/[._\-0-9]+/).filter(x=>x.length>1);
+  let x=D.find(p=>normNama(p.nama)===nm);if(x)return x;
+  const cocok=D.filter(p=>{const t=normNama(p.nama).split(" ");return em.length&&em.every(e=>t.includes(e))});
+  if(cocok.length===1)return cocok[0];
+  const tn=nm.split(" ").filter(Boolean);const c2=D.filter(p=>{const t=normNama(p.nama).split(" ");return tn.length>1&&tn.every(e=>t.includes(e))});
+  return c2.length===1?c2[0]:null;
 }
-function panggilan(){let p=null;try{p=localStorage.getItem("panggilan")}catch(e){}return p==="mbak"||p==="mas"?p:tebakPanggilan(PENGGUNA.nama||PENGGUNA.email.split("@")[0])}
-const Panggil=()=>panggilan()==="mbak"?"Mbak":"Mas";
-function sesuaikanPanggilan(t){return panggilan()==="mbak"?String(t).replace(/\bmas\b/g,"mbak").replace(/\bMas\b/g,"Mbak"):t}
-function tampilPanggilan(){const e=document.getElementById("panggilTx");if(e)e.innerHTML=`Panggil saya: ${Panggil()}<small>Klik untuk ganti Mas / Mbak</small>`}
-document.getElementById("panggilBtn").onclick=e=>{e.preventDefault();try{localStorage.setItem("panggilan",panggilan()==="mbak"?"mas":"mbak")}catch(_){}tampilPanggilan();if(typeof aiRender==="function")aiRender();toast("🗣️ ASKarim akan memanggil Anda “"+Panggil()+"”")};
+const OPSI_PANGGIL=["otomatis","Pak","Bu","Mas","Mbak","Bapak/Ibu"];
+/* hasil: {s:"Pak"|"Bu"|"Mas"|"Mbak"|"Bapak/Ibu", sebut, senior, peg} */
+function infoPanggilan(){
+  let pilih=null;try{pilih=localStorage.getItem("panggilan2")}catch(e){}
+  const peg=cariPegawai();
+  let s=peg?peg.s:"Bapak/Ibu";
+  if(pilih&&pilih!=="otomatis"&&OPSI_PANGGIL.includes(pilih))s=pilih;
+  const senior=peg?!!peg.senior:(s==="Pak"||s==="Bu"||s==="Bapak/Ibu");
+  const sebut=peg?(peg.sebut||sebutan(peg.nama)):sebutan(PENGGUNA.nama||"");
+  return {s,sebut:s==="Bapak/Ibu"?"":sebut,senior:s==="Pak"||s==="Bu"||s==="Bapak/Ibu"?true:senior,peg};
+}
+const panggilan=()=>infoPanggilan().s.toLowerCase();           // "pak" / "bu" / "mas" / "mbak" / "bapak/ibu"
+const Panggil=()=>infoPanggilan().s;
+function sesuaikanPanggilan(t){const i=infoPanggilan();if(i.s==="Mas")return t;
+  const kecil=i.s==="Bapak/Ibu"?"Bapak/Ibu":i.s.toLowerCase();
+  return String(t).replace(/\bmas\b/g,kecil).replace(/\bMas\b/g,i.s)}
+function tampilPanggilan(){const e=document.getElementById("panggilTx");if(!e)return;const i=infoPanggilan();let p=null;try{p=localStorage.getItem("panggilan2")}catch(_){}
+  e.innerHTML=`Panggil saya: ${esc(i.s)}${i.sebut?" "+esc(i.sebut):""}<small>${!p||p==="otomatis"?(i.peg?"Otomatis dari data pegawai":"Otomatis (tidak ada di data pegawai)"):"Dipilih sendiri"} · klik untuk ganti</small>`}
+document.getElementById("panggilBtn").onclick=e=>{e.preventDefault();let p="otomatis";try{p=localStorage.getItem("panggilan2")||"otomatis"}catch(_){}
+  const n=OPSI_PANGGIL[(OPSI_PANGGIL.indexOf(p)+1)%OPSI_PANGGIL.length];try{localStorage.setItem("panggilan2",n)}catch(_){}
+  tampilPanggilan();if(typeof aiRender==="function")aiRender();toast("🗣️ Panggilan: "+(n==="otomatis"?"otomatis ("+Panggil()+")":n))};
 function bukaKunci(u){
   PENGGUNA={nama:(u&&u.displayName)||"",email:(u&&u.email)||""};tampilPanggilan();
   const nm=(u&&(u.displayName||(u.email||"").split("@")[0]))||"Pengguna";
@@ -2070,6 +2101,7 @@ function terapkanOverride(){
   TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
   if(state.tahun&&!TAHUN.includes(state.tahun))state.tahun=TAHUN[TAHUN.length-1];
   tampilPengumuman();
+  if(typeof tampilPanggilan==="function")tampilPanggilan();
 }
 const jmlKoreksi=(id,t)=>KOREKSI.filter(k=>k.pemda===id&&+k.tahun===t).length;
 
@@ -2207,12 +2239,74 @@ async function admPengguna(){
     <div class="tbl-wrap"><table><thead><tr><th>Pengguna</th><th>Email</th><th>Pertama masuk</th><th>Terakhir masuk</th><th class="n">Jumlah masuk</th><th>Status</th></tr></thead><tbody>
     ${a.map(x=>`<tr><td><b>${esc(x.nama||"-")}</b>${ADMIN_EMAIL.includes(x.email)?` <span class="lencana" style="--c:#5b21b6">Admin</span>`:""}</td><td>${esc(x.email||"")}</td><td>${tglID(x.pertama)}</td><td>${tglID(x.terakhir)}</td><td class="n">${x.jumlahMasuk||0}</td>
       <td>${ADMIN_EMAIL.includes(x.email)?"–":`<button class="btn" data-blk="${x._id}" style="${x.diblokir?"background:#fee2e2;color:#b91c1c":""}">${x.diblokir?"⛔ Diblokir · buka":"✅ Aktif · blokir"}</button>`}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Belum ada data.</td></tr>`}
-    </tbody></table></div></div>`;
+    </tbody></table></div></div><div class="card" id="pegBox" style="margin-top:18px"></div>`;
+    admPanggilan($("#pegBox"));
     document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=async()=>{const x=a.find(y=>y._id===b.dataset.blk);
       try{await denganBatas(col("pengguna").doc(x._id).set({diblokir:!x.diblokir,diubahOleh:fbAuth.currentUser.email,diubah:kini()},{merge:true}));x.diblokir=!x.diblokir;toast(x.diblokir?"⛔ "+x.email+" diblokir":"✅ "+x.email+" diaktifkan");gambar()}catch(e){toast("⚠️ "+pesanDb(e))}});
   };gambar();
 }
 
+
+/* ---------- impor data pegawai → daftar panggilan (hanya nama, bidang, jabatan, panggilan) ---------- */
+function parsePegawai(sheets){
+  const sel=v=>String(v??"").trim();
+  let detail={};
+  for(const aoa of Object.values(sheets)){
+    const hi=aoa.findIndex(r=>r&&r.some(v=>sel(v).toLowerCase()==="jenis_kelamin")&&r.some(v=>sel(v).toLowerCase()==="nama"));
+    if(hi<0)continue;const h=aoa[hi].map(v=>sel(v).toLowerCase()),c=k=>h.indexOf(k);
+    aoa.slice(hi+1).forEach(r=>{const n=sel(r&&r[c("nama")]);if(!n)return;
+      detail[normNama(n)]={nama:n,jk:/perempuan|wanita|^p$/i.test(sel(r[c("jenis_kelamin")]))?"P":"L",usia:+r[c("usia")]||null,gol:sel(r[c("golruang")]),jabatan:sel(r[c("jabatan")]),bidang:""}})}
+  let daftar=[];
+  for(const aoa of Object.values(sheets)){
+    const hi=aoa.findIndex(r=>r&&r.filter(v=>sel(v).toLowerCase()==="nama").length>=2);
+    if(hi<0)continue;const h=aoa[hi],bid=aoa[hi-1]||[];
+    h.forEach((v,i)=>{if(sel(v).toLowerCase()!=="nama")return;let b="";for(let j=i;j>=0;j--){if(sel(bid[j])){b=sel(bid[j]);break}}
+      const jc=h.findIndex((x,k)=>k>i&&sel(x).toLowerCase()==="jabatan"),gc=h.findIndex((x,k)=>k>i&&sel(x).toLowerCase()==="pangkat");
+      aoa.slice(hi+1).forEach(r=>{const n=sel(r&&r[i]);if(!n||/^\d+$/.test(n))return;daftar.push({nama:n,bidang:b,jabatan:jc>=0?sel(r[jc]):"",gol:gc>=0?sel(r[gc]):""})})});
+    if(daftar.length)break;
+  }
+  if(!daftar.length)daftar=Object.values(detail).map(d=>({nama:d.nama,bidang:"",jabatan:d.jabatan,gol:d.gol}));
+  const pendek=(j,b)=>{if(/kepala perwakilan/i.test(j))return "Kepala Perwakilan";
+    if(/selaku koordinator pengawasan/i.test(j))return "Korwas"+(b?" "+b.replace(/^Bidang\s*/i,""):"");
+    const m=j.match(/selaku (subkoordinator .*)$/i);if(m)return m[1].charAt(0).toUpperCase()+m[1].slice(1);return j.length>70?j.slice(0,70)+"…":j};
+  const lihat=new Set();
+  return daftar.filter(p=>{const k=normNama(p.nama);if(lihat.has(k))return false;lihat.add(k);return true}).map(p=>{
+    const d=detail[normNama(p.nama)]||{},jab=p.jabatan||d.jabatan||"",gol=p.gol||d.gol||"";
+    const jk=d.jk||tebakJK(p.nama);
+    const pejabat=/kepala perwakilan|kepala bagian|selaku koordinator|subkoordinator/i.test(jab);
+    const senior=pejabat||/ahli madya|ahli utama/i.test(jab)||/^IV/i.test(gol)||(d.usia||0)>=40;
+    return {nama:p.nama,bidang:p.bidang,jabatan:pendek(jab,p.bidang),jk,senior,pejabat,s:senior?(jk==="P"?"Bu":"Pak"):(jk==="P"?"Mbak":"Mas"),sebut:sebutan(p.nama),dariData:!!d.nama}});
+}
+let admPeg=null,admPegQ="";
+function admPanggilan(box){
+  const simpan=KONTEN.panggilan&&KONTEN.panggilan.daftar||[];const D=admPeg||simpan;const belum=!!admPeg;
+  const q=normNama(admPegQ);const t=D.map((p,i)=>({...p,i})).filter(p=>!q||normNama([p.nama,p.bidang,p.jabatan].join(" ")).includes(q));
+  const saya=cariPegawai();
+  box.innerHTML=`<h3 style="margin:0 0 4px">🗣️ Panggilan pegawai</h3>
+   <p class="muted" style="margin:0 0 10px;font-size:.85rem">ASKarim memanggil pengguna sesuai daftar ini (Pak/Bu untuk pejabat & senior, Mas/Mbak lainnya). Yang disimpan hanya nama, bidang, jabatan, dan panggilan — tidak ada NIP, tanggal lahir, atau usia. ${simpan.length?`Tersimpan ${simpan.length} pegawai${KONTEN.panggilan.waktu?" · "+tglID(KONTEN.panggilan.waktu):""}.`:"Belum ada daftar."} ${saya?`Anda dikenali sebagai <b>${esc(saya.s+" "+(saya.sebut||""))}</b>.`:""}</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+     <label class="btn">📥 Impor Excel data pegawai<input type="file" id="pegFile" accept=".xlsx,.xls" hidden></label>
+     <input class="search" id="pegQ" placeholder="Cari nama/bidang…" value="${esc(admPegQ)}" style="max-width:240px">
+     ${belum?`<button class="btn primer" id="pegSimpan">💾 Simpan ${D.length} pegawai</button><button class="btn" id="pegBatal">Batal</button><span class="lencana" style="--c:#b45309">Belum disimpan</span>`:""}</div>
+   ${D.length?`<div class="tbl-wrap" style="max-height:55vh"><table><thead><tr><th>Nama</th><th>Bidang</th><th>Jabatan</th><th>Panggilan</th><th>Nama sapaan</th></tr></thead><tbody>
+   ${t.map(p=>`<tr data-pi="${p.i}"><td><b>${esc(p.nama)}</b>${p.dariData?"":` <small class="muted" title="Jenis kelamin ditebak dari nama">(tebakan)</small>`}</td><td>${esc(p.bidang||"")}</td><td style="font-size:.82rem">${esc(p.jabatan||"")}</td>
+     <td><select data-ps>${["Pak","Bu","Mas","Mbak"].map(o=>`<option ${p.s===o?"selected":""}>${o}</option>`).join("")}</select></td><td><input data-pn value="${esc(p.sebut||"")}" style="width:120px"></td></tr>`).join("")}
+   </tbody></table></div>`:""}`;
+  const ulang=()=>admPanggilan(box);
+  $("#pegFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});const sh={};wb.SheetNames.forEach(n=>sh[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));
+      const hasil=parsePegawai(sh);if(!hasil.length)return toast("⚠️ Tidak menemukan kolom Nama di file ini");
+      const lama=Object.fromEntries(simpan.map(p=>[normNama(p.nama),p]));
+      admPeg=hasil.map(p=>{const l=lama[normNama(p.nama)];return l&&l.manual?{...p,s:l.s,sebut:l.sebut,manual:true}:p});toast(`📥 ${admPeg.length} pegawai terbaca — periksa lalu Simpan`);ulang()}
+    catch(err){toast("⚠️ Gagal membaca file: "+(err.message||err))}};
+  const qi=$("#pegQ");qi.oninput=()=>{admPegQ=qi.value;const pos=qi.selectionStart;ulang();const n=$("#pegQ");n.focus();n.setSelectionRange(pos,pos)};
+  const ubah=async(i,k,v)=>{const arr=admPeg||simpan.map(x=>({...x}));arr[i]={...arr[i],[k]:v,manual:true,senior:k==="s"?(v==="Pak"||v==="Bu"):arr[i].senior};
+    if(admPeg){admPeg=arr;return}
+    try{await simpanDoc("konten","panggilan",{daftar:arr},false);KONTEN.panggilan={daftar:arr,oleh:fbAuth.currentUser.email,waktu:kini()};tampilPanggilan();toast("✅ Tersimpan")}catch(e){toast("⚠️ "+pesanDb(e))}};
+  box.querySelectorAll("tr[data-pi]").forEach(tr=>{const i=+tr.dataset.pi;tr.querySelector("[data-ps]").onchange=e=>ubah(i,"s",e.target.value);tr.querySelector("[data-pn]").onchange=e=>ubah(i,"sebut",e.target.value.trim())});
+  const sv=$("#pegSimpan");if(sv)sv.onclick=async()=>{try{await simpanDoc("konten","panggilan",{daftar:admPeg},false);KONTEN.panggilan={daftar:admPeg,oleh:fbAuth.currentUser.email,waktu:kini()};admPeg=null;tampilPanggilan();toast("✅ Daftar panggilan tersimpan");ulang()}catch(e){toast("⚠️ "+pesanDb(e))}};
+  const bt=$("#pegBatal");if(bt)bt.onclick=()=>{admPeg=null;ulang()};
+}
 async function admKonten(){
   let gayaFile="",tahuFile="";
   try{const r=await fetch("data/gaya_ai.md",{cache:"no-cache"});if(r.ok)gayaFile=await r.text()}catch(e){}
