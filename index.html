@@ -165,6 +165,7 @@ body.locked .ai-fab{display:none}
 .ai-in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.ai-in textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--text);height:44px}
 .ai-in button{border:0;border-radius:12px;padding:0 16px;background:var(--primary2);color:#fff;font-weight:700;cursor:pointer}.ai-in button:disabled{opacity:.5}
 .ai-foot{font-size:.72rem;color:var(--muted);padding:0 14px 10px}
+.ai-tunggu{margin-left:6px;font-size:.86rem;color:var(--muted);font-style:italic;transition:opacity .25s}.ai-tunggu.ganti{opacity:0}
 .ai-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);margin:0 2px;animation:blink 1s infinite}.ai-dot:nth-child(2){animation-delay:.2s}.ai-dot:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.2}}
 .ews-sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:22px}
@@ -340,6 +341,27 @@ body.locked #login{display:grid}
 .shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @media (max-width:560px){.grid2{grid-template-columns:1fr}.pemda-grid{grid-template-columns:1fr}.search{min-width:0;width:100%}.brand small{display:none}}
+
+/* admin · masukan · pengumuman */
+.pengumuman{color:#fff;font-size:.92rem}.pengumuman .wrap{display:flex;gap:10px;align-items:center;padding-top:8px;padding-bottom:8px}.pengumuman .wrap>div{flex:1}.pengumuman p{margin:0}
+.pengumuman button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:6px;cursor:pointer;padding:3px 8px}
+.pengumuman.info{background:#1673c4}.pengumuman.sukses{background:#15803d}.pengumuman.peringatan{background:#b45309}.pengumuman.penting{background:#b91c1c}
+.lencana{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.m-item{margin-bottom:12px}.m-item p{margin:8px 0;white-space:pre-wrap}.m-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.88rem}
+.m-balas{background:var(--bg);border-left:3px solid #16a34a;padding:8px 12px;border-radius:6px;font-size:.88rem}
+.m-aksi{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.m-aksi input{flex:1;min-width:200px}
+.adm textarea,.adm input,.adm select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+.adm textarea{width:100%;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:.85rem;line-height:1.5}
+.adm .kj input{width:170px;text-align:right}.adm td input{padding:5px 7px}
+.adm .diubah,.adm tr.diubah td{background:#fef9c3!important}.adm .salah{border-color:#dc2626!important;background:#fee2e2!important}
+[data-theme="dark"] .adm .diubah,[data-theme="dark"] .adm tr.diubah td{background:#422006!important}
+.lbl{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+.btn.primer{background:#0b4f8a;color:#fff;border-color:#0b4f8a}.btn.primer:hover{background:#1673c4}.btn:disabled{opacity:.55;cursor:not-allowed}
+.md-isi h3,.md-isi p b:only-child{display:block;font-size:1.08rem;margin-top:18px}.md-isi ul{padding-left:20px}
+.kor-note{background:#fef9c3;color:#713f12;border-radius:10px;padding:9px 14px;font-size:.86rem;margin:-10px 0 16px}.kor-note a{text-decoration:underline}
+[data-theme="dark"] .kor-note{background:#422006;color:#fde68a}
+footer a{text-decoration:underline}
+.adm .chip{color:var(--text);border-color:var(--line);background:var(--card)}.adm .chip.on{background:#5b21b6;border-color:#5b21b6;color:#fff}
 </style>
 </head>
 <body class="locked">
@@ -390,6 +412,10 @@ body.locked #login{display:grid}
         <button class="nd-btn" id="akunBtn" aria-haspopup="true" aria-expanded="false"><span class="av" id="akunAv">👤</span><span id="akunNm">Akun</span> <span class="car">▾</span></button>
         <div class="nd-menu">
           <div class="akun-info" id="akunInfo"></div>
+          <a href="javascript:void 0" id="panggilBtn"><span class="ic">🗣️</span><span id="panggilTx">Panggil saya: Mas<small>Klik untuk ganti Mas / Mbak</small></span></a>
+          <a href="#/tentang"><span class="ic">ℹ️</span><span>Tentang & Pengembang<small>Sumber data dan kontak</small></span></a>
+          <a href="#/masukan"><span class="ic">💬</span><span>Saran & Masukan<small>Usulan fitur, data keliru, kendala</small></span></a>
+          <a href="#/admin" id="adminLink" hidden><span class="ic">🛠️</span><span>Panel Admin<small>Kelola konten, pengguna & data</small></span></a>
           <a href="javascript:void 0" id="logoutBtn"><span class="ic">⎋</span><span>Keluar<small>Akhiri sesi di perangkat ini</small></span></a>
         </div>
       </div>
@@ -400,7 +426,7 @@ body.locked #login{display:grid}
 <button class="ai-fab" id="aiFab" title="Tanya ASKarim, asisten AI data keuangan">✨ ASKarim</button>
 <div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
 
-<footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara</footer>
+<footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara · <a href="#/tentang">Tentang</a> · <a href="#/masukan">Saran & Masukan</a></footer>
 
 <script>
 /* =====================================================================
@@ -642,7 +668,7 @@ function renderDetail(id,tab){
       <div class="right">${yearSelect()}<a class="btn" href="#/cetak/${p.id}" style="background:#fff;color:#0b3d6b">🖨️ Cetak Profil</a>${exportMenu(EXP)}</div></div>
   </div></section>
   <div class="wrap" style="--c:${p.warna}">
-    <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>
+    <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>${jmlKoreksi(id,state.tahun)?`<div class="kor-note">✏️ ${jmlKoreksi(id,state.tahun)} angka TA ${state.tahun} telah dikoreksi administrator dari file sumber.${isAdmin()?` <a href="#/admin/riwayat">Lihat riwayat</a>`:""}</div>`:""}
     <div id="tabc"></div>
   </div>`;
   if(tab==="neraca"){tabNeraca(p);return}
@@ -1332,6 +1358,7 @@ function aiKonteks(q){
 let AI_PENGETAHUAN=null;
 async function aiMuatPengetahuan(){
   if(AI_PENGETAHUAN!==null)return;
+  if(KONTEN.pengetahuan_ai&&KONTEN.pengetahuan_ai.teks){AI_PENGETAHUAN=KONTEN.pengetahuan_ai.teks.slice(0,20000);return}
   try{const r=await fetch("data/pengetahuan_ai.md",{cache:"no-cache"});AI_PENGETAHUAN=r.ok?(await r.text()).slice(0,20000):""}catch(e){AI_PENGETAHUAN=""}
 }
 /* ---------- Gaya / kepribadian ASKarim (diatur di data/gaya_ai.md) ---------- */
@@ -1364,7 +1391,8 @@ function parseGaya(t){
 }
 async function aiMuatGaya(){
   if(AI_GAYA)return AI_GAYA;
-  let g=[];try{const r=await fetch("data/gaya_ai.md",{cache:"no-cache"});if(r.ok)g=parseGaya((await r.text()).slice(0,20000))}catch(e){}
+  let g=[];if(KONTEN.gaya_ai&&KONTEN.gaya_ai.teks)g=parseGaya(KONTEN.gaya_ai.teks.slice(0,20000));
+  if(!g.length)try{const r=await fetch("data/gaya_ai.md",{cache:"no-cache"});if(r.ok)g=parseGaya((await r.text()).slice(0,20000))}catch(e){}
   if(!g.length)g=parseGaya(GAYA_BAWAAN);
   g.push({nama:"Standar (tanpa gaya)",sapa:"",isi:"",standar:true});
   return AI_GAYA=g;
@@ -1374,13 +1402,14 @@ function aiGayaAktif(){
   return g.find(x=>x.nama===n)||g[0];
 }
 function aiGayaTeks(){
-  const g=aiGayaAktif();
+  const g=aiGayaAktif(),pg=panggilan();
+  const info=`PENGGUNA: ${PENGGUNA.nama||"(tanpa nama)"}. Panggil pengguna "${pg}"${pg==="mbak"?' (perempuan) — setiap contoh "mas" di gaya bicara di bawah ganti menjadi "mbak"':""}.\n`;
   const aman="BATAS (selalu berlaku): dilarang kata kasar/jorok, candaan seksual, menghina orang/instansi, komentar politik, atau membocorkan hal pribadi siapa pun. Gaya bicara tidak boleh mengubah akurasi data.";
-  return g&&g.isi?`GAYA BICARA "${g.nama}" (wajib diikuti):\n${g.isi}\n${aman}\n`:aman+"\n";
+  return info+(g&&g.isi?`GAYA BICARA "${g.nama}" (wajib diikuti):\n${g.isi}\n${aman}\n`:aman+"\n");
 }
 function aiSapaan(){
   const g=aiGayaAktif();
-  return g&&g.sapa?aiMd(g.sapa):`<p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
+  return g&&g.sapa?aiMd(sesuaikanPanggilan(g.sapa)):`<p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
 }
 function aiSistem(q){
   return `Nama Anda ASKarim, asisten AI analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara". Jika ditanya nama atau siapa Anda, perkenalkan diri sebagai ASKarim.
@@ -1409,17 +1438,23 @@ function aiMd(t){
   tutupTb();if(ul)out.push("</ul>");return out.join("");
 }
 const AI_SARAN=["Pemda mana yang paling mandiri secara fiskal tahun terakhir?","Bagaimana tren belanja pegawai Nunukan dari tahun ke tahun?","Bandingkan PAD per kapita semua Pemda","Kenapa SiLPA Malinau besar?"];
+const KATA_TUNGGU=["Tunggu dulu {p}","Sebentar {p}","Wait {p}, tak cek dulu","Bentar ya {p} 🙏","Lagi dibuka datanya {p}","Ok ok, sebentar","Tak hitung dulu {p}","Sabar ya {p}, hampir siap 😅"];
+let aiKataI=0,aiKataJam=null;
+function aiKataTunggu(){return KATA_TUNGGU[aiKataI%KATA_TUNGGU.length].replace("{p}",panggilan())}
+function aiPutarKata(on){clearInterval(aiKataJam);if(!on)return;aiKataI=Math.floor(Math.random()*KATA_TUNGGU.length);
+  aiKataJam=setInterval(()=>{const e=document.getElementById("aiTunggu");if(!e)return;e.classList.add("ganti");
+    setTimeout(()=>{aiKataI++;e.textContent=aiKataTunggu();e.classList.remove("ganti")},250)},1800)}
 function aiRender(){
   const box=$("#aiMsgs");if(!box)return;
   box.innerHTML=(AI_RIWAYAT.length?"":`<div class="ai-m a">${aiSapaan()}</div><div class="ai-sug">${AI_SARAN.map(s=>`<button data-sug="${esc(s)}">${esc(s)}</button>`).join("")}</div>`)
     +AI_RIWAYAT.map(m=>`<div class="ai-m ${m.role==="user"?"u":"a"}${m.err?" err":""}">${m.role==="user"?esc(m.text):aiMd(m.text)}</div>`).join("")
-    +(aiSibuk?`<div class="ai-m a"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>`:"");
+    +(aiSibuk?`<div class="ai-m a ai-load"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span> <span id="aiTunggu" class="ai-tunggu">${esc(aiKataTunggu())}</span></div>`:"");
   box.scrollTop=box.scrollHeight;
   $("#aiKirim").disabled=aiSibuk;
 }
 async function aiTanya(q){
   q=q.trim();if(!q||aiSibuk)return;
-  AI_RIWAYAT.push({role:"user",text:q});aiSibuk=true;aiRender();
+  AI_RIWAYAT.push({role:"user",text:q});aiSibuk=true;aiPutarKata(true);aiRender();
   try{await aiMuatPengetahuan();await aiMuatGaya();
     const msgs=AI_RIWAYAT.filter(m=>!m.err).map(m=>({role:m.role,text:m.text}));
     const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:aiSistem(q),messages:msgs})});
@@ -1427,7 +1462,7 @@ async function aiTanya(q){
     if(!res.ok||j.error)throw new Error(j.error||("HTTP "+res.status));
     AI_RIWAYAT.push({role:"assistant",text:j.answer});
   }catch(err){AI_RIWAYAT.push({role:"assistant",text:"⚠️ "+(err.message||"Gagal menghubungi AI"),err:true})}
-  aiSibuk=false;aiRender();
+  aiSibuk=false;aiPutarKata(false);aiRender();
 }
 function aiBuka(){
   if(document.querySelector(".ai-pan"))return;
@@ -1830,6 +1865,9 @@ function render(){
   else if(h[0]==="peringatan"){view="peringatan";renderPeringatan()}
   else if(h[0]==="tatakelola"){view="tatakelola";renderTK()}
   else if(h[0]==="cetak"){view="cetak";renderCetak(h[1]||"semua")}
+  else if(h[0]==="tentang"){view="tentang";renderTentang()}
+  else if(h[0]==="masukan"){view="masukan";renderMasukan()}
+  else if(h[0]==="admin"){view="admin";renderAdmin(h[1])}
   else if(h[0]==="cari"){view="cari";renderCari(decodeURIComponent(h.slice(1).join("/")||"").trim())}
   else renderHome();
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===(["banding","rasio","neraca","profil","peringatan","tatakelola","cetak","home"].includes(view)?view:"")));
@@ -1910,12 +1948,27 @@ async function masukGoogle(){
   }
   if(document.body.contains(go)){go.disabled=false;sp.textContent=lbl}
 }
+/* ---------- Panggilan pengguna (Mas / Mbak) ---------- */
+let PENGGUNA={nama:"",email:""};
+const NAMA_CEWE=/^(siti|sri|dewi|putri|ayu|rina|rini|fitri|fitria|wulan|indah|lestari|ratna|ani|yuni|yulia|yuliana|novi|novita|diah|dyah|desi|devi|vivi|fifi|elmi|ruth|aina|stev|stevani|stevi|lutfiah|nadira|maria|kartika|nurul|siska|anisa|annisa|nisa|aisyah|aisah|fatimah|khadijah|ratih|rahma|rahmawati|eva|evi|mega|melati|mawar|intan|citra|nia|tika|tia|lia|lisa|linda|sinta|shinta|santi|susi|susanti|tuti|endah|endang|nining|ningsih|wati|yanti|sari|nurhayati|mira|maya|nanda|amelia|amel|bella|cindy|dina|dini|elsa|febri|febriani|gita|hana|hani|ika|ira|irma|jihan|kiki|laras|larasati|lusi|mila|nabila|nadia|naila|novia|olivia|puspita|ratu|rika|risa|riska|salsa|salma|sekar|tari|tania|ulfa|vera|wening|widya|yohana|yunita|zahra|zahara|zaskia|magdalena|elisabeth|cristina|kristina)$/i;
+function tebakPanggilan(nama){
+  const kata=String(nama||"").toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
+  if(kata.some(k=>NAMA_CEWE.test(k)||/(wati|ningsih|yanti|ningrum|ningtyas|astuti)$/.test(k)))return "mbak";
+  return "mas";
+}
+function panggilan(){let p=null;try{p=localStorage.getItem("panggilan")}catch(e){}return p==="mbak"||p==="mas"?p:tebakPanggilan(PENGGUNA.nama||PENGGUNA.email.split("@")[0])}
+const Panggil=()=>panggilan()==="mbak"?"Mbak":"Mas";
+function sesuaikanPanggilan(t){return panggilan()==="mbak"?String(t).replace(/\bmas\b/g,"mbak").replace(/\bMas\b/g,"Mbak"):t}
+function tampilPanggilan(){const e=document.getElementById("panggilTx");if(e)e.innerHTML=`Panggil saya: ${Panggil()}<small>Klik untuk ganti Mas / Mbak</small>`}
+document.getElementById("panggilBtn").onclick=e=>{e.preventDefault();try{localStorage.setItem("panggilan",panggilan()==="mbak"?"mas":"mbak")}catch(_){}tampilPanggilan();if(typeof aiRender==="function")aiRender();toast("🗣️ ASKarim akan memanggil Anda “"+Panggil()+"”")};
 function bukaKunci(u){
+  PENGGUNA={nama:(u&&u.displayName)||"",email:(u&&u.email)||""};tampilPanggilan();
   const nm=(u&&(u.displayName||(u.email||"").split("@")[0]))||"Pengguna";
   $("#akunNm").textContent=nm.split(" ")[0];
   const av=$("#akunAv");av.textContent=nm.trim().charAt(0).toUpperCase()||"👤";
   if(u&&u.photoURL){const im=new Image();im.alt="";im.referrerPolicy="no-referrer";im.onload=()=>{av.textContent="";av.appendChild(im)};im.src=u.photoURL}
   $("#akunInfo").innerHTML=`<b>${esc(nm)}</b><span class="muted">${esc(u&&u.email||"")}</span>`;
+  const al=document.getElementById("adminLink");if(al)al.hidden=!isAdmin();
   document.body.classList.remove("locked");mulai();
 }
 $("#logoutBtn").onclick=async()=>{sesi.set(null);if(fbAuth)await fbAuth.signOut();location.hash="";location.reload()};
@@ -1924,6 +1977,7 @@ async function initAuth(){
   if(!AUTH_ON){tampilLogin();return}
   $("#lbox").innerHTML=`<div class="empty" style="padding:40px 0"><div class="spin"></div>Memuat…</div>`;
   try{const v="10.14.1";await muatSkrip(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`);await muatSkrip(`https://www.gstatic.com/firebasejs/${v}/firebase-auth-compat.js`);
+    try{await muatSkrip(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore-compat.js`)}catch(e){console.warn("Firestore SDK gagal dimuat",e)}
     firebase.initializeApp(FIREBASE_CONFIG);fbAuth=firebase.auth();fbAuth.languageCode="id";
   }catch(e){$("#lbox").innerHTML=`<div class="lerr">Layanan login gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>`;return}
   let errRedirect=null;
@@ -1935,9 +1989,346 @@ async function initAuth(){
     const isGoogle=(u.providerData||[]).some(p=>p&&p.providerId==="google.com");
     if(!domainOk(u.email)||!isGoogle){const em=u.email;fbAuth.signOut();
       tampilLogin({err:isGoogle?`Akun ${em} tidak diizinkan. Gunakan akun ${DOMAIN_IZIN.map(d=>"@"+d).join(" / ")}.`:"Metode login lama (email + password) sudah tidak dipakai. Silakan masuk dengan akun BPKP."});return}
-    if(document.body.classList.contains("locked"))bukaKunci(u);
+    if(!document.body.classList.contains("locked"))return;
+    if(firebase.firestore)initDb();
+    catatPengguna(u).then(blok=>{
+      if(blok){fbAuth.signOut();tampilLogin({err:"Akun "+u.email+" dinonaktifkan oleh administrator. Hubungi pengembang bila ini keliru."});return}
+      bukaKunci(u)});
   });
 }
+/* =====================================================================
+   ADMIN · TENTANG · SARAN & MASUKAN  (Firestore, proyek Firebase yang sama)
+   Koleksi: konten, tatakelola, koreksi, pengguna, masukan
+   Hak akses dijaga oleh firestore.rules (bukan hanya di tampilan ini).
+   ===================================================================== */
+const ADMIN_EMAIL=["rizky.rahman@bpkp.go.id"];
+let fbDb=null, DB_OK=false, DB_ERR="";
+const isAdmin=()=>!!(fbAuth&&fbAuth.currentUser&&ADMIN_EMAIL.includes(String(fbAuth.currentUser.email||"").toLowerCase()));
+const KONTEN={};                 // id -> {teks, aktif, warna, oleh, waktu}
+let KOREKSI=[];                  // [{_id, jenis, pemda, tahun, kategori, kelompok, uraian, anggaran, realisasi, nilai, aksi, catatan, oleh, waktu}]
+let TK_OVR={};                   // tahun -> {pemda:{opini,tl,tlPeriode,spip,apip,mri,iepk}}
+let DATA_ASLI=null, NERACA_ASLI=null, TK_ASLI=null;
+const kini=()=>new Date().toISOString();
+const tglID=s=>{if(!s)return "–";const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+const salin=o=>JSON.parse(JSON.stringify(o));
+const denganBatas=(p,ms=8000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error("Firestore tidak merespons"),{code:"timeout"})),ms))]);
+const col=n=>fbDb.collection(n);
+const pesanDb=e=>({"permission-denied":"Akses ditolak oleh aturan keamanan Firestore.","failed-precondition":"Database Firestore belum dibuat.","not-found":"Database Firestore belum dibuat.","unavailable":"Firestore tidak dapat dihubungi.","timeout":"Firestore tidak merespons."}[e&&e.code]||((e&&e.message)||String(e)));
+
+/* ---------- inisialisasi & pencatatan pengguna ---------- */
+async function initDb(){
+  if(fbDb||!window.firebase||!firebase.firestore)return;
+  try{fbDb=firebase.firestore();DB_OK=true}catch(e){DB_ERR=pesanDb(e)}
+}
+/* dipanggil saat login: catat pengguna; kembalikan true jika diblokir */
+async function catatPengguna(u){
+  await initDb();if(!fbDb)return false;
+  try{
+    const ref=col("pengguna").doc(u.uid),s=await denganBatas(ref.get());
+    const d=s.exists?s.data():{};
+    if(d.diblokir)return true;
+    const baru={email:u.email,nama:u.displayName||"",foto:u.photoURL||"",terakhir:kini(),jumlahMasuk:(d.jumlahMasuk||0)+1};
+    if(!s.exists)Object.assign(baru,{pertama:kini(),diblokir:false});
+    await denganBatas(ref.set(baru,{merge:true}));
+  }catch(e){DB_OK=false;DB_ERR=pesanDb(e);console.warn("Firestore:",e)}
+  return false;
+}
+
+/* ---------- muat & terapkan penyesuaian admin ---------- */
+async function muatOverride(){
+  if(!DATA_ASLI){DATA_ASLI=salin(DATA);NERACA_ASLI=salin(NERACA);TK_ASLI=salin(TK)}
+  if(!fbDb||!DB_OK)return;
+  try{
+    const [k,t,r]=await denganBatas(Promise.all([col("konten").get(),col("tatakelola").get(),col("koreksi").get()]));
+    k.docs.forEach(d=>KONTEN[d.id]=d.data());
+    TK_OVR={};t.docs.forEach(d=>TK_OVR[d.id]=d.data().nilai||{});
+    KOREKSI=r.docs.map(d=>({_id:d.id,...d.data()}));
+  }catch(e){DB_OK=false;DB_ERR=pesanDb(e);console.warn("Firestore:",e)}
+  terapkanOverride();
+}
+function terapkanOverride(){
+  if(!DATA_ASLI)return;
+  DATA=salin(DATA_ASLI);NERACA=salin(NERACA_ASLI);
+  const tk=salin(TK_ASLI);TK.opini=tk.opini;TK.tl=tk.tl;TK.idx=tk.idx;TK.thOpini=tk.thOpini;
+  KOREKSI.forEach(k=>{
+    const arr=k.jenis==="neraca"?(NERACA[k.pemda]=NERACA[k.pemda]||[]):(DATA[k.pemda]=DATA[k.pemda]||[]);
+    const cocok=x=>x.tahun===+k.tahun&&(x.kategori||"")===(k.kategori||"")&&(x.kelompok||"")===(k.kelompok||"")&&x.uraian===k.uraian;
+    const i=arr.findIndex(cocok);
+    if(k.aksi==="hapus"){if(i>=0)arr.splice(i,1);return}
+    const v=k.jenis==="neraca"?{nilai:+k.nilai||0}:{anggaran:+k.anggaran||0,realisasi:+k.realisasi||0};
+    if(i>=0)Object.assign(arr[i],v,{dikoreksi:true});
+    else arr.push({tahun:+k.tahun,kategori:k.kategori||"",kelompok:k.kelompok||"",uraian:k.uraian,...v,dikoreksi:true});
+  });
+  Object.entries(TK_OVR).forEach(([th,obj])=>{const t=+th;Object.entries(obj||{}).forEach(([id,o])=>{
+    if("opini" in o){TK.opini[id]=TK.opini[id]||{};if(o.opini)TK.opini[id][t]=o.opini;else delete TK.opini[id][t]}
+    if("tl" in o){TK.tl[id]=TK.tl[id]||{};if(o.tl!==""&&o.tl!=null)TK.tl[id][t]={v:+o.tl,periode:o.tlPeriode||"",sumber:"Diinput admin"};else delete TK.tl[id][t]}
+    const ix={};let ada=false;IDX.forEach(([key])=>{if(key in o){ix[key]=o[key]===""||o[key]==null?null:+o[key];ada=true}});
+    if(ada){TK.idx[id]=TK.idx[id]||{};const lama=TK.idx[id][t]||{};const gab={...lama,...ix};if(IDX.some(([key])=>gab[key]!=null))TK.idx[id][t]=gab;else delete TK.idx[id][t]}
+  })});
+  TK.thOpini=[...new Set([...TK.thOpini,...Object.values(TK.opini).flatMap(o=>Object.keys(o).map(Number))])].sort();
+  TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
+  TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
+  if(state.tahun&&!TAHUN.includes(state.tahun))state.tahun=TAHUN[TAHUN.length-1];
+  tampilPengumuman();
+}
+const jmlKoreksi=(id,t)=>KOREKSI.filter(k=>k.pemda===id&&+k.tahun===t).length;
+
+/* ---------- konten default ---------- */
+const TENTANG_BAWAAN=`## Tentang web ini
+**Profil Data Keuangan Pemda se-Kalimantan Utara** adalah dasbor data dukung pengawasan untuk pegawai BPKP Perwakilan Provinsi Kalimantan Utara. Isinya ringkasan LRA dan neraca audited, rasio keuangan, peringatan dini, tata kelola, profil daerah BPS, serta asisten AI **ASKarim**.
+
+## Pengembang
+**Rizky Aditya Rahman**
+BPKP Perwakilan Provinsi Kalimantan Utara
+📧 rizky.rahman@bpkp.go.id
+
+## Sumber data
+- LHP BPK atas LKPD (audited) TA 2019–2025
+- Kabupaten/Kota/Provinsi Dalam Angka (BPS)
+- Data tata kelola: opini BPK, tindak lanjut rekomendasi, indeks SPIP/APIP/MRI/IEPK
+
+## Catatan
+- Login memakai akun Google Workspace BPKP (@bpkp.go.id); web ini tidak menyimpan password.
+- Angka yang dikoreksi admin ditandai dan tercatat di riwayat perubahan.
+- Punya ide atau menemukan data yang keliru? Kirim lewat menu **Saran & Masukan**.`;
+const kontenTeks=(id,bawaan="")=>KONTEN[id]&&KONTEN[id].teks!=null&&KONTEN[id].teks!==""?KONTEN[id].teks:bawaan;
+
+/* ---------- pengumuman (banner) ---------- */
+function tampilPengumuman(){
+  let b=document.getElementById("pengumuman");const k=KONTEN.pengumuman;
+  let tutup=null;try{tutup=sessionStorage.getItem("tutupPengumuman")}catch(e){}
+  if(!k||!k.aktif||!k.teks||tutup===(k.waktu||"")){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="pengumuman";document.querySelector(".topbar").after(b)}
+  b.className="pengumuman "+(k.warna||"info");
+  b.innerHTML=`<div class="wrap"><span>📢</span><div>${aiMd(k.teks)}</div><button title="Tutup">✕</button></div>`;
+  b.querySelector("button").onclick=()=>{try{sessionStorage.setItem("tutupPengumuman",k.waktu||"")}catch(e){}b.remove()};
+}
+
+/* ---------- halaman: Tentang ---------- */
+function renderTentang(){
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>ℹ️ Tentang</h1><p>Pengembang, sumber data, dan catatan penggunaan</p></div></section>
+  <div class="wrap" style="margin-top:-50px"><div class="card md-isi" style="max-width:820px;margin:0 auto 30px">
+    ${isAdmin()?`<div style="text-align:right;margin-bottom:-8px"><a class="btn" href="#/admin/konten">✏️ Edit halaman ini</a></div>`:""}
+    ${aiMd(kontenTeks("tentang",TENTANG_BAWAAN))}
+    ${KONTEN.tentang&&KONTEN.tentang.waktu?`<p class="muted" style="font-size:.8rem;margin-top:18px">Terakhir diperbarui ${tglID(KONTEN.tentang.waktu)}</p>`:""}
+    <p style="margin-top:18px"><a class="btn" href="#/masukan">💬 Kirim saran & masukan</a></p>
+  </div></div>`;
+}
+
+/* ---------- halaman: Saran & Masukan ---------- */
+const KAT_MASUKAN=["Saran fitur","Data keliru","Kendala / error","Pertanyaan","Lainnya"];
+const STATUS_M={baru:["Baru","#1673c4"],proses:["Diproses","#e8a317"],selesai:["Selesai","#16a34a"],ditolak:["Tidak ditindaklanjuti","#64748b"]};
+const lencana=s=>{const [l,c]=STATUS_M[s]||STATUS_M.baru;return `<span class="lencana" style="--c:${c}">${l}</span>`};
+async function renderMasukan(){
+  const u=fbAuth&&fbAuth.currentUser;
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>💬 Saran & Masukan</h1><p>Usulan fitur, laporan data keliru, atau kendala saat memakai web ini. Masukan dibaca langsung oleh pengembang.</p></div></section>
+  <div class="wrap adm" style="margin-top:-50px;max-width:820px">
+    <div class="card" style="margin-bottom:20px">
+      ${!DB_OK?`<div class="lerr" style="margin-bottom:10px">Fitur masukan belum aktif (${esc(DB_ERR||"Firestore belum disiapkan")}).</div>`:""}
+      <label class="lbl">Kategori</label>
+      <div class="chips" id="mKat" style="margin:4px 0 14px">${KAT_MASUKAN.map((k,i)=>`<button class="chip ${i?"":"on"}" data-mk="${esc(k)}">${esc(k)}</button>`).join("")}</div>
+      <label class="lbl" for="mIsi">Isi masukan</label>
+      <textarea id="mIsi" rows="5" maxlength="3000" placeholder="Tulis saran atau masalahnya. Kalau soal data, sebutkan Pemda, tahun, dan pos anggarannya."></textarea>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn primer" id="mKirim" ${DB_OK?"":"disabled"}>Kirim masukan</button>
+        <span class="muted" style="font-size:.82rem">Dikirim sebagai <b>${esc(u?u.email:"-")}</b> · halaman terakhir: ${esc(lastView||"beranda")}</span>
+      </div>
+      <div class="lok" id="mOk"></div><div class="lerr" id="mErr"></div>
+    </div>
+    <h3 style="margin:0 0 10px">Masukan saya</h3><div id="mSaya"><div class="empty"><div class="spin"></div></div></div>
+  </div>`;
+  let kat=KAT_MASUKAN[0];
+  document.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{kat=b.dataset.mk;document.querySelectorAll("[data-mk]").forEach(x=>x.classList.toggle("on",x===b))});
+  const muatSaya=async()=>{
+    const box=$("#mSaya");if(!box)return;
+    if(!DB_OK||!u){box.innerHTML=`<p class="muted">–</p>`;return}
+    try{const q=await denganBatas(col("masukan").where("uid","==",u.uid).get());
+      const a=q.docs.map(d=>({_id:d.id,...d.data()})).sort((x,y)=>String(y.waktu).localeCompare(String(x.waktu)));
+      box.innerHTML=a.length?a.map(m=>`<div class="card m-item"><div class="m-top">${lencana(m.status)}<b>${esc(m.kategori||"")}</b><span class="muted">${tglID(m.waktu)}</span></div><p>${esc(m.isi)}</p>${m.balasan?`<div class="m-balas"><b>Balasan pengembang:</b> ${esc(m.balasan)}</div>`:""}</div>`).join(""):`<p class="muted">Belum ada masukan yang Anda kirim.</p>`;
+    }catch(e){box.innerHTML=`<p class="lerr">${esc(pesanDb(e))}</p>`}
+  };
+  $("#mKirim").onclick=async()=>{
+    const isi=$("#mIsi").value.trim();$("#mErr").textContent="";$("#mOk").textContent="";
+    if(isi.length<5){$("#mErr").textContent="Isi masukan terlalu pendek.";return}
+    const b=$("#mKirim");b.disabled=true;b.textContent="Mengirim…";
+    try{await denganBatas(col("masukan").add({uid:u.uid,email:u.email,nama:u.displayName||"",kategori:kat,isi,halaman:lastView||"",status:"baru",balasan:"",waktu:kini()}));
+      $("#mIsi").value="";$("#mOk").textContent="Terima kasih! Masukan Anda sudah terkirim 🙏";muatSaya();
+    }catch(e){$("#mErr").textContent=pesanDb(e)}
+    b.disabled=false;b.textContent="Kirim masukan";
+  };
+  muatSaya();
+}
+
+/* ---------- halaman: Panel Admin ---------- */
+const TAB_ADMIN=[["masukan","💬 Masukan"],["pengguna","👥 Pengguna"],["konten","📝 Konten"],["tatakelola","🏛️ Tata Kelola"],["koreksi","🔢 Koreksi LRA & Neraca"],["riwayat","🕘 Riwayat"]];
+async function simpanDoc(c,id,data,merge=true){await denganBatas(col(c).doc(id).set({...data,oleh:fbAuth.currentUser.email,waktu:kini()},{merge}))}
+function renderAdmin(tab){
+  if(!isAdmin()){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:520px">🔒 Halaman ini khusus administrator.</div></div>`;return}
+  tab=TAB_ADMIN.some(t=>t[0]===tab)?tab:"masukan";
+  $("#app").innerHTML=`
+  <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>🛠️ Panel Admin</h1><p>Kelola masukan, pengguna, konten, dan koreksi data tanpa upload file ke GitHub · masuk sebagai ${esc(fbAuth.currentUser.email)}</p></div></section>
+  <div class="wrap adm">
+    <nav class="tabs" style="--c:#5b21b6">${TAB_ADMIN.map(([k,l])=>`<a href="#/admin/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>
+    ${DB_OK?"":`<div class="card lerr" style="margin-bottom:16px">⚠️ Firestore belum siap: ${esc(DB_ERR||"tidak terhubung")}. Ikuti panduan setup (buat database Firestore lalu tempel aturan keamanan).</div>`}
+    <div id="admc"><div class="empty"><div class="spin"></div></div></div>
+  </div>`;
+  ({masukan:admMasukan,pengguna:admPengguna,konten:admKonten,tatakelola:admTK,koreksi:admKoreksi,riwayat:admRiwayat})[tab]();
+}
+const admBox=()=>$("#admc");
+const admGagal=e=>{const b=admBox();if(b)b.innerHTML=`<div class="card lerr">${esc(pesanDb(e))}</div>`};
+
+async function admMasukan(){
+  let a;try{a=(await denganBatas(col("masukan").get())).docs.map(d=>({_id:d.id,...d.data()}))}catch(e){return admGagal(e)}
+  a.sort((x,y)=>String(y.waktu).localeCompare(String(x.waktu)));
+  let f="semua";
+  const gambar=()=>{
+    const t=a.filter(m=>f==="semua"||(m.status||"baru")===f);
+    admBox().innerHTML=`<div class="chips" style="margin:0 0 14px">${[["semua","Semua"],...Object.entries(STATUS_M).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="chip ${k===f?"on":""}" data-mf="${k}">${l} (${k==="semua"?a.length:a.filter(m=>(m.status||"baru")===k).length})</button>`).join("")}</div>
+    ${t.length?t.map(m=>`<div class="card m-item" data-id="${m._id}"><div class="m-top">${lencana(m.status)}<b>${esc(m.kategori||"")}</b><span>${esc(m.nama||"")} · ${esc(m.email||"")}</span><span class="muted">${tglID(m.waktu)}${m.halaman?` · hal. ${esc(m.halaman)}`:""}</span></div>
+      <p>${esc(m.isi)}</p>
+      <div class="m-aksi"><select data-ms>${Object.entries(STATUS_M).map(([k,v])=>`<option value="${k}" ${(m.status||"baru")===k?"selected":""}>${v[0]}</option>`).join("")}</select>
+      <input data-mb placeholder="Balasan untuk pengirim (opsional)" value="${esc(m.balasan||"")}"><button class="btn" data-msv>Simpan</button><button class="btn" data-mdel title="Hapus">🗑</button></div></div>`).join(""):`<div class="card empty">Belum ada masukan.</div>`}`;
+    document.querySelectorAll("[data-mf]").forEach(b=>b.onclick=()=>{f=b.dataset.mf;gambar()});
+    document.querySelectorAll(".m-item[data-id]").forEach(el=>{const id=el.dataset.id,m=a.find(x=>x._id===id);
+      el.querySelector("[data-msv]").onclick=async()=>{try{const st=el.querySelector("[data-ms]").value,bl=el.querySelector("[data-mb]").value.trim();
+        await denganBatas(col("masukan").doc(id).set({status:st,balasan:bl,dibalas:kini()},{merge:true}));Object.assign(m,{status:st,balasan:bl});toast("✅ Masukan diperbarui");gambar()}catch(e){toast("⚠️ "+pesanDb(e))}};
+      el.querySelector("[data-mdel]").onclick=async()=>{if(!confirmBox("Hapus masukan ini?"))return;try{await denganBatas(col("masukan").doc(id).delete());a=a.filter(x=>x._id!==id);gambar()}catch(e){toast("⚠️ "+pesanDb(e))}}});
+  };gambar();
+}
+/* konfirmasi tanpa dialog bawaan browser: klik kedua dalam 3 detik */
+let _konf={};function confirmBox(kunci){const n=Date.now();if(_konf[kunci]&&n-_konf[kunci]<3000){_konf[kunci]=0;return true}_konf[kunci]=n;toast("Klik sekali lagi untuk konfirmasi");return false}
+
+async function admPengguna(){
+  let a;try{a=(await denganBatas(col("pengguna").get())).docs.map(d=>({_id:d.id,...d.data()}))}catch(e){return admGagal(e)}
+  a.sort((x,y)=>String(y.terakhir).localeCompare(String(x.terakhir)));
+  const gambar=()=>{admBox().innerHTML=`<div class="card"><p class="muted" style="margin:0 0 10px">${a.length} akun pernah masuk · ${a.filter(x=>x.diblokir).length} diblokir. Akun yang diblokir langsung dikeluarkan saat login berikutnya.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Pengguna</th><th>Email</th><th>Pertama masuk</th><th>Terakhir masuk</th><th class="n">Jumlah masuk</th><th>Status</th></tr></thead><tbody>
+    ${a.map(x=>`<tr><td><b>${esc(x.nama||"-")}</b>${ADMIN_EMAIL.includes(x.email)?` <span class="lencana" style="--c:#5b21b6">Admin</span>`:""}</td><td>${esc(x.email||"")}</td><td>${tglID(x.pertama)}</td><td>${tglID(x.terakhir)}</td><td class="n">${x.jumlahMasuk||0}</td>
+      <td>${ADMIN_EMAIL.includes(x.email)?"–":`<button class="btn" data-blk="${x._id}" style="${x.diblokir?"background:#fee2e2;color:#b91c1c":""}">${x.diblokir?"⛔ Diblokir · buka":"✅ Aktif · blokir"}</button>`}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Belum ada data.</td></tr>`}
+    </tbody></table></div></div>`;
+    document.querySelectorAll("[data-blk]").forEach(b=>b.onclick=async()=>{const x=a.find(y=>y._id===b.dataset.blk);
+      try{await denganBatas(col("pengguna").doc(x._id).set({diblokir:!x.diblokir,diubahOleh:fbAuth.currentUser.email,diubah:kini()},{merge:true}));x.diblokir=!x.diblokir;toast(x.diblokir?"⛔ "+x.email+" diblokir":"✅ "+x.email+" diaktifkan");gambar()}catch(e){toast("⚠️ "+pesanDb(e))}});
+  };gambar();
+}
+
+async function admKonten(){
+  let gayaFile="",tahuFile="";
+  try{const r=await fetch("data/gaya_ai.md",{cache:"no-cache"});if(r.ok)gayaFile=await r.text()}catch(e){}
+  try{const r=await fetch("data/pengetahuan_ai.md",{cache:"no-cache"});if(r.ok)tahuFile=await r.text()}catch(e){}
+  const P_=KONTEN.pengumuman||{};
+  const blok=(id,judul,ket,teks,rows,extra="")=>`<div class="card" style="margin-bottom:18px" data-k="${id}"><h3 style="margin:0 0 4px">${judul}</h3><p class="muted" style="margin:0 0 10px;font-size:.85rem">${ket}${KONTEN[id]&&KONTEN[id].waktu?` · terakhir disimpan ${tglID(KONTEN[id].waktu)} oleh ${esc(KONTEN[id].oleh||"")}`:""}</p>${extra}
+    <textarea rows="${rows}" data-kt>${esc(teks)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn primer" data-ksv>💾 Simpan</button>${KONTEN[id]?`<button class="btn" data-kreset>↩️ Kembalikan ke bawaan/file</button>`:""}<span class="muted" style="font-size:.8rem;align-self:center">Format: **tebal**, - poin, ## judul</span></div></div>`;
+  admBox().innerHTML=
+    blok("pengumuman","📢 Pengumuman","Tampil sebagai pita di atas semua halaman untuk semua pengguna.",P_.teks||"",3,
+      `<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><label><input type="checkbox" data-kaktif ${P_.aktif?"checked":""}> Tampilkan</label>
+       <label>Warna <select data-kwarna>${[["info","Biru (info)"],["sukses","Hijau"],["peringatan","Kuning"],["penting","Merah"]].map(([k,l])=>`<option value="${k}" ${(P_.warna||"info")===k?"selected":""}>${l}</option>`).join("")}</select></label></div>`)
+    +blok("tentang","ℹ️ Halaman Tentang / Pengembang","Isi halaman Tentang.",kontenTeks("tentang",TENTANG_BAWAAN),14)
+    +blok("gaya_ai","🎭 Gaya bicara ASKarim","Menimpa file data/gaya_ai.md. Format: ## Nama Gaya, baris Sapaan:, lalu poin instruksi. Gaya paling atas = bawaan.",kontenTeks("gaya_ai",gayaFile||GAYA_BAWAAN),16)
+    +blok("pengetahuan_ai","🧠 Pengetahuan ASKarim","Menimpa file data/pengetahuan_ai.md (info tentang web, pemilik, istilah). Jangan tulis rahasia/password: isi ini dikirim ke AI.",kontenTeks("pengetahuan_ai",tahuFile),14);
+  document.querySelectorAll("[data-k]").forEach(el=>{const id=el.dataset.k;
+    el.querySelector("[data-ksv]").onclick=async()=>{const d={teks:el.querySelector("[data-kt]").value};
+      if(id==="pengumuman"){d.aktif=el.querySelector("[data-kaktif]").checked;d.warna=el.querySelector("[data-kwarna]").value}
+      try{await simpanDoc("konten",id,d,false);KONTEN[id]={...d,oleh:fbAuth.currentUser.email,waktu:kini()};
+        if(id==="gaya_ai")AI_GAYA=null;if(id==="pengetahuan_ai")AI_PENGETAHUAN=null;try{sessionStorage.removeItem("tutupPengumuman")}catch(e){}
+        tampilPengumuman();toast("✅ Tersimpan");admKonten()}catch(e){toast("⚠️ "+pesanDb(e))}};
+    const rs=el.querySelector("[data-kreset]");if(rs)rs.onclick=async()=>{if(!confirmBox("reset"+id))return;
+      try{await denganBatas(col("konten").doc(id).delete());delete KONTEN[id];if(id==="gaya_ai")AI_GAYA=null;if(id==="pengetahuan_ai")AI_PENGETAHUAN=null;tampilPengumuman();toast("↩️ Dikembalikan");admKonten()}catch(e){toast("⚠️ "+pesanDb(e))}};
+  });
+}
+
+let admTKth=null;
+function admTK(){
+  const ths=[...new Set([...TK.thOpini,...Object.values(TK.tl).flatMap(o=>Object.keys(o).map(Number)),...Object.values(TK.idx).flatMap(o=>Object.keys(o).map(Number)),...TAHUN])].sort();
+  const maks=Math.max(...ths,new Date().getFullYear()-1);for(let t=maks+1;t>=Math.min(...ths,maks);t--)if(!ths.includes(t))ths.push(t);ths.sort();
+  admTKth=admTKth||Math.max(...TAHUN.length?TAHUN:[maks]);
+  const t=admTKth, ovr=TK_OVR[t]||{};
+  const val=(id,k)=>{if(k==="opini")return (TK.opini[id]||{})[t]||"";if(k==="tl"){const x=(TK.tl[id]||{})[t];return x?x.v:""}if(k==="tlPeriode"){const x=(TK.tl[id]||{})[t];return x?x.periode:""}const x=(TK.idx[id]||{})[t];return x&&x[k]!=null?x[k]:""};
+  const inp=(id,k,w=80)=>`<input data-tk="${id}|${k}" value="${esc(val(id,k))}" style="width:${w}px" inputmode="decimal" class="${ovr[id]&&k in ovr[id]?"diubah":""}">`;
+  admBox().innerHTML=`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b>Tahun</b><select id="tkTh">${ths.map(x=>`<option ${x===t?"selected":""}>${x}</option>`).join("")}</select>
+    <span class="muted" style="font-size:.84rem">Opini & indeks = TA ${t}. Kolom kuning = sudah diubah admin (menimpa file tatakelola.xlsx). Kosongkan untuk menghapus nilai.</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Pemda</th><th>Opini BPK</th><th class="n">TL rekomendasi (%)</th><th>Periode TL</th>${IDX.map(([k,l])=>`<th class="n">${l}</th>`).join("")}</tr></thead><tbody>
+    ${PEMDA.map(p=>`<tr><td><b>${esc(p.nama)}</b></td><td><select data-tk="${p.id}|opini" class="${ovr[p.id]&&"opini" in ovr[p.id]?"diubah":""}">${["","WTP","WDP","TW","TMP"].map(o=>`<option ${val(p.id,"opini")===o?"selected":""} value="${o}">${o||"–"}</option>`).join("")}</select></td>
+      <td class="n">${inp(p.id,"tl",70)}</td><td>${inp(p.id,"tlPeriode",150)}</td>${IDX.map(([k])=>`<td class="n">${inp(p.id,k,70)}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primer" id="tkSimpan">💾 Simpan TA ${t}</button>${TK_OVR[t]?`<button class="btn" id="tkReset">↩️ Hapus semua ubahan TA ${t}</button>`:""}</div></div>`;
+  $("#tkTh").onchange=e=>{admTKth=+e.target.value;admTK()};
+  $("#tkSimpan").onclick=async()=>{
+    const nilai={};let salah=false;
+    document.querySelectorAll("[data-tk]").forEach(el=>{if(salah)return;const [id,k]=el.dataset.tk.split("|");let v=el.value.trim();if(k!=="opini"&&k!=="tlPeriode")v=v.replace(",",".");
+      if(String(val(id,k))===v&&!(ovr[id]&&k in ovr[id]))return;
+      if(k!=="opini"&&k!=="tlPeriode"&&v!==""&&isNaN(+v)){el.classList.add("salah");salah=true;return toast("⚠️ Angka tidak valid: "+v)}
+      (nilai[id]=nilai[id]||{})[k]=v;if(k==="tl")nilai[id].tlPeriode=document.querySelector(`[data-tk="${id}|tlPeriode"]`).value.trim();});
+    if(salah)return;const gab={...ovr};Object.entries(nilai).forEach(([id,o])=>gab[id]={...(gab[id]||{}),...o});
+    try{await simpanDoc("tatakelola",String(t),{nilai:gab},false);TK_OVR[t]=gab;terapkanOverride();toast("✅ Tata kelola TA "+t+" tersimpan");admTK()}catch(e){toast("⚠️ "+pesanDb(e))}};
+  const rs=$("#tkReset");if(rs)rs.onclick=async()=>{if(!confirmBox("tk"))return;try{await denganBatas(col("tatakelola").doc(String(t)).delete());delete TK_OVR[t];terapkanOverride();admTK()}catch(e){toast("⚠️ "+pesanDb(e))}};
+}
+
+let admK={pemda:null,tahun:null,jenis:"lra",q:""};
+const kunciKoreksi=k=>[k.jenis,k.pemda,k.tahun,k.kategori||"",k.kelompok||"",k.uraian].join("|");
+const idKoreksi=k=>"k_"+Array.from(new TextEncoder().encode(kunciKoreksi(k))).reduce((h,c)=>(Math.imul(h,31)+c)|0,7).toString(36).replace("-","m")+"_"+k.pemda+"_"+k.tahun;
+function admKoreksi(){
+  admK.pemda=admK.pemda||PEMDA[0].id;
+  const sumber=(admK.jenis==="neraca"?NERACA:DATA)[admK.pemda]||[];
+  let thList=[...new Set(sumber.map(x=>x.tahun))].sort();if(!thList.length)thList=(admK.jenis==="neraca"?TAHUN_N:TAHUN).slice();
+  admK.tahun=thList.includes(admK.tahun)?admK.tahun:thList[thList.length-1];
+  const asli=(admK.jenis==="neraca"?NERACA_ASLI:DATA_ASLI)||{};
+  const rows=(admK.jenis==="neraca"?NERACA:DATA)[admK.pemda]||[];
+  const r=rows.filter(x=>x.tahun===admK.tahun);
+  const q=norm(admK.q);const tampil=r.filter(x=>!q||norm([x.kategori,x.kelompok,x.uraian].join(" ")).includes(q));
+  const kor=KOREKSI.filter(k=>k.jenis===admK.jenis&&k.pemda===admK.pemda&&+k.tahun===admK.tahun);
+  const dihapus=kor.filter(k=>k.aksi==="hapus");
+  const nilaiAsli=x=>{const o=(asli[admK.pemda]||[]).find(y=>y.tahun===x.tahun&&(y.kategori||"")===(x.kategori||"")&&(y.kelompok||"")===(x.kelompok||"")&&y.uraian===x.uraian);return o};
+  const N=admK.jenis==="neraca";
+  admBox().innerHTML=`<div class="card">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <select id="kjJenis"><option value="lra" ${N?"":"selected"}>LRA</option><option value="neraca" ${N?"selected":""}>Neraca</option></select>
+      <select id="kjPemda">${PEMDA.map(p=>`<option value="${p.id}" ${p.id===admK.pemda?"selected":""}>${esc(p.nama)}</option>`).join("")}</select>
+      <select id="kjTahun">${thList.map(t=>`<option ${t===admK.tahun?"selected":""}>${t}</option>`).join("")}</select>
+      <input class="search" id="kjQ" placeholder="Cari pos…" value="${esc(admK.q)}" style="max-width:240px">
+      <span class="muted" style="font-size:.84rem">${kor.length} koreksi aktif · angka dalam Rupiah penuh (boleh desimal)</span></div>
+    <div class="tbl-wrap" style="max-height:60vh"><table class="kj"><thead><tr><th>${N?"Kelompok":"Kategori / kelompok"}</th><th>Uraian</th>${N?`<th class="n">Nilai</th>`:`<th class="n">Anggaran</th><th class="n">Realisasi</th>`}<th></th></tr></thead><tbody>
+    ${tampil.map((x,i)=>{const o=nilaiAsli(x);return `<tr class="${x.dikoreksi?"diubah":""}" data-i="${rows.indexOf(x)}"><td class="muted" style="font-size:.8rem">${esc([x.kategori,x.kelompok].filter(Boolean).join(" · "))}</td><td>${esc(x.uraian)}${x.dikoreksi?`<br><small class="muted">${o?`file: ${N?fmtRp2(o.nilai):fmtRp2(o.anggaran)+" / "+fmtRp2(o.realisasi)}`:"baris tambahan admin"}</small>`:""}</td>
+      ${N?`<td class="n"><input data-f="nilai" value="${x.nilai}"></td>`:`<td class="n"><input data-f="anggaran" value="${x.anggaran}"></td><td class="n"><input data-f="realisasi" value="${x.realisasi}"></td>`}
+      <td style="white-space:nowrap"><button class="btn" data-ksv title="Simpan baris">💾</button> <button class="btn" data-khps title="Hapus baris">🗑</button>${x.dikoreksi?` <button class="btn" data-kbatal title="Batalkan koreksi">↩️</button>`:""}</td></tr>`}).join("")||`<tr><td colspan="5" class="muted">Tidak ada baris.</td></tr>`}
+    </tbody></table></div>
+    ${dihapus.length?`<p class="muted" style="font-size:.84rem;margin-top:10px">Baris dihapus admin: ${dihapus.map(k=>`<button class="btn" data-pulih="${k._id}" style="padding:3px 8px;font-size:.78rem">↩️ ${esc(k.uraian)}</button>`).join(" ")}</p>`:""}
+    <details style="margin-top:14px"><summary><b>➕ Tambah baris baru</b></summary>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${N?"":`<select id="kbKat">${["pendapatan","belanja","transfer","pembiayaan"].map(k=>`<option>${k}</option>`).join("")}</select>`}
+      <input id="kbKel" placeholder="Kelompok (mis. ${N?"Aset Lancar":"Pendapatan Asli Daerah"})" style="min-width:200px"><input id="kbUr" placeholder="Uraian" style="min-width:220px">
+      ${N?`<input id="kbN" placeholder="Nilai">`:`<input id="kbA" placeholder="Anggaran"><input id="kbR" placeholder="Realisasi">`}<button class="btn primer" id="kbSimpan">Tambah</button></div></details>
+    <label class="lbl" style="margin-top:14px" for="kjCat">Catatan / sumber koreksi (disimpan di riwayat)</label><input id="kjCat" placeholder="mis. Sesuai LHP BPK hal. 45, salah ketik di file" style="width:100%">
+  </div>`;
+  const ulang=()=>admKoreksi();
+  $("#kjJenis").onchange=e=>{admK.jenis=e.target.value;ulang()};$("#kjPemda").onchange=e=>{admK.pemda=e.target.value;ulang()};$("#kjTahun").onchange=e=>{admK.tahun=+e.target.value;ulang()};
+  const qi=$("#kjQ");qi.oninput=()=>{admK.q=qi.value;const pos=qi.selectionStart;ulang();const n=$("#kjQ");n.focus();n.setSelectionRange(pos,pos)};
+  const angka=v=>{v=String(v).trim().replace(/\s/g,"");if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,"").replace(",",".");else if(/^\-?\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,"");return v===""?NaN:+v};
+  const simpanK=async k=>{k.catatan=$("#kjCat").value.trim();const id=idKoreksi(k);
+    try{await simpanDoc("koreksi",id,k,false);KOREKSI=KOREKSI.filter(x=>x._id!==id);KOREKSI.push({_id:id,...k,oleh:fbAuth.currentUser.email,waktu:kini()});terapkanOverride();toast("✅ Koreksi tersimpan");ulang()}catch(e){toast("⚠️ "+pesanDb(e))}};
+  document.querySelectorAll(".kj tr[data-i]").forEach(tr=>{const x=rows[+tr.dataset.i];const dasar={jenis:admK.jenis,pemda:admK.pemda,tahun:x.tahun,kategori:x.kategori||"",kelompok:x.kelompok||"",uraian:x.uraian};
+    tr.querySelector("[data-ksv]").onclick=()=>{const k={...dasar,aksi:"ubah"};let ok=true;tr.querySelectorAll("[data-f]").forEach(i=>{const v=angka(i.value);if(isNaN(v)){ok=false;i.classList.add("salah")}k[i.dataset.f]=v});if(!ok)return toast("⚠️ Angka tidak valid");simpanK(k)};
+    tr.querySelector("[data-khps]").onclick=()=>{if(confirmBox("h"+tr.dataset.i))simpanK({...dasar,aksi:"hapus"})};
+    const bt=tr.querySelector("[data-kbatal]");if(bt)bt.onclick=async()=>{const id=idKoreksi(dasar);try{await denganBatas(col("koreksi").doc(id).delete());KOREKSI=KOREKSI.filter(y=>y._id!==id);terapkanOverride();toast("↩️ Koreksi dibatalkan");ulang()}catch(e){toast("⚠️ "+pesanDb(e))}};
+  });
+  document.querySelectorAll("[data-pulih]").forEach(b=>b.onclick=async()=>{const id=b.dataset.pulih;try{await denganBatas(col("koreksi").doc(id).delete());KOREKSI=KOREKSI.filter(y=>y._id!==id);terapkanOverride();ulang()}catch(e){toast("⚠️ "+pesanDb(e))}});
+  $("#kbSimpan").onclick=()=>{const ur=$("#kbUr").value.trim();if(!ur)return toast("⚠️ Isi uraian");
+    const k={jenis:admK.jenis,pemda:admK.pemda,tahun:admK.tahun,kategori:N?"":$("#kbKat").value,kelompok:$("#kbKel").value.trim(),uraian:ur,aksi:"tambah"};
+    if(N)k.nilai=angka($("#kbN").value);else{k.anggaran=angka($("#kbA").value||0);k.realisasi=angka($("#kbR").value||0)}
+    if([k.nilai,k.anggaran,k.realisasi].some(v=>v!==undefined&&isNaN(v)))return toast("⚠️ Angka tidak valid");simpanK(k)};
+}
+
+async function admRiwayat(){
+  const a=[...KOREKSI.map(k=>({waktu:k.waktu,oleh:k.oleh,teks:`${k.aksi==="hapus"?"Hapus":k.aksi==="tambah"?"Tambah":"Ubah"} ${k.jenis==="neraca"?"Neraca":"LRA"} ${P(k.pemda)?P(k.pemda).nama:k.pemda} TA ${k.tahun}: ${k.uraian}${k.aksi==="hapus"?"":` → ${k.jenis==="neraca"?fmtRp2(k.nilai):"A "+fmtRp2(k.anggaran)+" / R "+fmtRp2(k.realisasi)}`}`,cat:k.catatan})),
+    ...Object.entries(KONTEN).map(([id,k])=>({waktu:k.waktu,oleh:k.oleh,teks:`Ubah konten: ${id}`})),
+    ...Object.keys(TK_OVR).map(t=>({waktu:"",oleh:"",teks:`Ubahan tata kelola TA ${t} (${Object.keys(TK_OVR[t]).length} Pemda)`}))]
+    .sort((x,y)=>String(y.waktu).localeCompare(String(x.waktu)));
+  admBox().innerHTML=`<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Oleh</th><th>Perubahan</th><th>Catatan</th></tr></thead><tbody>
+    ${a.map(x=>`<tr><td style="white-space:nowrap">${tglID(x.waktu)}</td><td>${esc(x.oleh||"")}</td><td>${esc(x.teks)}</td><td class="muted">${esc(x.cat||"")}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Belum ada perubahan.</td></tr>`}
+  </tbody></table></div><p class="muted" style="font-size:.8rem;margin-top:10px">Semua perubahan disimpan terpisah dari file Excel di GitHub. File asli tidak berubah; ubahan admin ditimpakan saat web dibuka.</p></div>`;
+}
+
 /* ---------- Mulai ---------- */
 let sudahMulai=false;
 async function mulai(){
@@ -1959,6 +2350,7 @@ async function mulai(){
   await muatProfil();
   await muatTK();
   await muatOPD();
+  await muatOverride();
   TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
   TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
   if(!TAHUN.length){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:560px">📂 Belum ada data yang bisa dibaca.<br>Pastikan file Excel sudah diupload ke folder <b>data/</b>${gagal.length?`<br><small>Gagal membaca: ${esc(gagal.join(", "))}</small>`:""}</div></div>`;return}
