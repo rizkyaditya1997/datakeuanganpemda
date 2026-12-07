@@ -361,6 +361,7 @@ body.locked #login{display:grid}
 .kor-note{background:#fef9c3;color:#713f12;border-radius:10px;padding:9px 14px;font-size:.86rem;margin:-10px 0 16px}.kor-note a{text-decoration:underline}
 [data-theme="dark"] .kor-note{background:#422006;color:#fde68a}
 footer a{text-decoration:underline}
+.imp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.imp-grid label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.86rem}
 .adm .chip{color:var(--text);border-color:var(--line);background:var(--card)}.adm .chip.on{background:#5b21b6;border-color:#5b21b6;color:#fff}
 </style>
 </head>
@@ -2067,7 +2068,7 @@ async function catatPengguna(u){
 
 /* ---------- muat & terapkan penyesuaian admin ---------- */
 async function muatOverride(){
-  if(!DATA_ASLI){DATA_ASLI=salin(DATA);NERACA_ASLI=salin(NERACA);TK_ASLI=salin(TK)}
+  if(!DATA_ASLI){DATA_ASLI=salin(DATA);NERACA_ASLI=salin(NERACA);TK_ASLI=salin(TK);PROFIL_ASLI=salin(PROFIL);OPD_ASLI=salin(OPD)}
   if(!fbDb||!DB_OK)return;
   try{
     const [k,t,r]=await denganBatas(Promise.all([col("konten").get(),col("tatakelola").get(),col("koreksi").get()]));
@@ -2075,6 +2076,10 @@ async function muatOverride(){
     TK_OVR={};t.docs.forEach(d=>TK_OVR[d.id]=d.data().nilai||{});
     KOREKSI=r.docs.map(d=>({_id:d.id,...d.data()}));
   }catch(e){DB_OK=false;DB_ERR=pesanDb(e);console.warn("Firestore:",e)}
+  if(DB_OK)try{const [pf,od]=await denganBatas(Promise.all([col("profil").get(),col("opd").get()]));
+    PROFIL_OVR={};pf.docs.forEach(d=>PROFIL_OVR[d.id]=d.data().nilai||{});
+    OPD_OVR={};od.docs.forEach(d=>OPD_OVR[d.id]=d.data());
+  }catch(e){console.warn("Firestore profil/opd (perbarui firestore.rules):",e)}
   terapkanOverride();
 }
 function terapkanOverride(){
@@ -2096,6 +2101,15 @@ function terapkanOverride(){
     const ix={};let ada=false;IDX.forEach(([key])=>{if(key in o){ix[key]=o[key]===""||o[key]==null?null:+o[key];ada=true}});
     if(ada){TK.idx[id]=TK.idx[id]||{};const lama=TK.idx[id][t]||{};const gab={...lama,...ix};if(IDX.some(([key])=>gab[key]!=null))TK.idx[id][t]=gab;else delete TK.idx[id][t]}
   })});
+  if(PROFIL_ASLI){PROFIL=salin(PROFIL_ASLI);
+    Object.entries(PROFIL_OVR).forEach(([ed,obj])=>{
+      if(!PROFIL[ed]){const tpl=PROFIL[Object.keys(PROFIL).sort().pop()]||{};PROFIL[ed]={};Object.entries(tpl).forEach(([k,x])=>PROFIL[ed][k]={...x,val:Object.fromEntries(PEMDA.map(p=>[p.id,null])),tahun:null,sumber:"Diimpor admin"})}
+      Object.entries(obj||{}).forEach(([k,o])=>{let x=PROFIL[ed][k];if(!x){const tpl=Object.values(PROFIL).map(e=>e[k]).find(Boolean);if(!tpl)return;x=PROFIL[ed][k]={...tpl,val:Object.fromEntries(PEMDA.map(p=>[p.id,null]))}}
+        x.val={...x.val};PEMDA.forEach(p=>{if(o[p.id]!=null)x.val[p.id]=+o[p.id]});if(o.tahun)x.tahun=+o.tahun;x.dikoreksi=true})});
+    EDISI=Object.keys(PROFIL).sort((a,b)=>(parseInt(a.replace(/\D/g,""))||0)-(parseInt(b.replace(/\D/g,""))||0));
+    if(!EDISI.includes(edisiAktif))edisiAktif=EDISI[EDISI.length-1]||null}
+  if(OPD_ASLI){OPD=salin(OPD_ASLI);
+    Object.values(OPD_OVR).forEach(o=>{if(!o||!o.pemda)return;((OPD[o.pemda]=OPD[o.pemda]||{})[o.tahun]=OPD[o.pemda][o.tahun]||{})[o.jenis]=(o.rows||[]).map(x=>({opd:x.opd,a:+x.a||0,r:+x.r||0,src:o.sumber||"Diimpor admin"}))})}
   TK.thOpini=[...new Set([...TK.thOpini,...Object.values(TK.opini).flatMap(o=>Object.keys(o).map(Number))])].sort();
   TAHUN=[...new Set(Object.values(DATA).flat().map(x=>x.tahun))].sort();
   TAHUN_N=[...new Set(Object.values(NERACA).flat().map(x=>x.tahun))].sort();
@@ -2194,11 +2208,11 @@ async function renderMasukan(){
 }
 
 /* ---------- halaman: Panel Admin ---------- */
-const TAB_ADMIN=[["masukan","💬 Masukan"],["pengguna","👥 Pengguna"],["konten","📝 Konten"],["tatakelola","🏛️ Tata Kelola"],["koreksi","🔢 Koreksi LRA & Neraca"],["riwayat","🕘 Riwayat"]];
+const TAB_ADMIN=[["impor","📥 Impor Dokumen"],["masukan","💬 Masukan"],["pengguna","👥 Pengguna"],["konten","📝 Konten"],["tatakelola","🏛️ Tata Kelola"],["koreksi","🔢 Koreksi LRA & Neraca"],["riwayat","🕘 Riwayat"]];
 async function simpanDoc(c,id,data,merge=true){await denganBatas(col(c).doc(id).set({...data,oleh:fbAuth.currentUser.email,waktu:kini()},{merge}))}
 function renderAdmin(tab){
   if(!isAdmin()){$("#app").innerHTML=`<div class="wrap"><div class="card empty" style="margin:60px auto;max-width:520px">🔒 Halaman ini khusus administrator.</div></div>`;return}
-  tab=TAB_ADMIN.some(t=>t[0]===tab)?tab:"masukan";
+  tab=TAB_ADMIN.some(t=>t[0]===tab)?tab:"impor";
   $("#app").innerHTML=`
   <section class="hero" style="padding-bottom:80px"><div class="wrap"><h1>🛠️ Panel Admin</h1><p>Kelola masukan, pengguna, konten, dan koreksi data tanpa upload file ke GitHub · masuk sebagai ${esc(fbAuth.currentUser.email)}</p></div></section>
   <div class="wrap adm">
@@ -2206,7 +2220,7 @@ function renderAdmin(tab){
     ${DB_OK?"":`<div class="card lerr" style="margin-bottom:16px">⚠️ Firestore belum siap: ${esc(DB_ERR||"tidak terhubung")}. Ikuti panduan setup (buat database Firestore lalu tempel aturan keamanan).</div>`}
     <div id="admc"><div class="empty"><div class="spin"></div></div></div>
   </div>`;
-  ({masukan:admMasukan,pengguna:admPengguna,konten:admKonten,tatakelola:admTK,koreksi:admKoreksi,riwayat:admRiwayat})[tab]();
+  ({impor:admImpor,masukan:admMasukan,pengguna:admPengguna,konten:admKonten,tatakelola:admTK,koreksi:admKoreksi,riwayat:admRiwayat})[tab]();
 }
 const admBox=()=>$("#admc");
 const admGagal=e=>{const b=admBox();if(b)b.innerHTML=`<div class="card lerr">${esc(pesanDb(e))}</div>`};
@@ -2416,11 +2430,248 @@ function admKoreksi(){
 async function admRiwayat(){
   const a=[...KOREKSI.map(k=>({waktu:k.waktu,oleh:k.oleh,teks:`${k.aksi==="hapus"?"Hapus":k.aksi==="tambah"?"Tambah":"Ubah"} ${k.jenis==="neraca"?"Neraca":"LRA"} ${P(k.pemda)?P(k.pemda).nama:k.pemda} TA ${k.tahun}: ${k.uraian}${k.aksi==="hapus"?"":` → ${k.jenis==="neraca"?fmtRp2(k.nilai):"A "+fmtRp2(k.anggaran)+" / R "+fmtRp2(k.realisasi)}`}`,cat:k.catatan})),
     ...Object.entries(KONTEN).map(([id,k])=>({waktu:k.waktu,oleh:k.oleh,teks:`Ubah konten: ${id}`})),
-    ...Object.keys(TK_OVR).map(t=>({waktu:"",oleh:"",teks:`Ubahan tata kelola TA ${t} (${Object.keys(TK_OVR[t]).length} Pemda)`}))]
+    ...Object.keys(TK_OVR).map(t=>({waktu:"",oleh:"",teks:`Ubahan tata kelola TA ${t} (${Object.keys(TK_OVR[t]).length} Pemda)`})),
+    ...Object.entries(PROFIL_OVR).map(([ed,o])=>({waktu:"",oleh:"",teks:`Profil BPS ${ed}: ${Object.keys(o).length} indikator diisi admin`})),
+    ...Object.values(OPD_OVR).map(o=>({waktu:"",oleh:"",teks:`Data OPD ${(P(o.pemda)||{}).nama||o.pemda} TA ${o.tahun} (${o.jenis}): ${(o.rows||[]).length} OPD`,cat:o.sumber}))]
     .sort((x,y)=>String(y.waktu).localeCompare(String(x.waktu)));
   admBox().innerHTML=`<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Oleh</th><th>Perubahan</th><th>Catatan</th></tr></thead><tbody>
     ${a.map(x=>`<tr><td style="white-space:nowrap">${tglID(x.waktu)}</td><td>${esc(x.oleh||"")}</td><td>${esc(x.teks)}</td><td class="muted">${esc(x.cat||"")}</td></tr>`).join("")||`<tr><td colspan="4" class="muted">Belum ada perubahan.</td></tr>`}
   </tbody></table></div><p class="muted" style="font-size:.8rem;margin-top:10px">Semua perubahan disimpan terpisah dari file Excel di GitHub. File asli tidak berubah; ubahan admin ditimpakan saat web dibuka.</p></div>`;
+}
+
+/* =====================================================================
+   IMPOR DOKUMEN (Panel Admin): LHP BPK · BPS Dalam Angka · SIPD/OPD
+   Dokumen dibaca di browser (pdf.js / SheetJS) → bagian penting dikirim ke
+   ASKarim (Worker, mode json) → hasil ditinjau admin → disimpan ke Firestore.
+   ===================================================================== */
+let PROFIL_ASLI=null, OPD_ASLI=null, PROFIL_OVR={}, OPD_OVR={};
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+async function muatPdfJs(){
+  if(window.pdfjsLib)return;await muatSkrip(PDFJS+"pdf.min.js");
+  pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";
+}
+/* teks per halaman, baris disusun ulang menurut posisi vertikal agar tabel tetap terbaca */
+async function teksPdf(file,prog){
+  await muatPdfJs();
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const tc=await (await pdf.getPage(i)).getTextContent(),baris=new Map();
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(baris.get(y)||baris.set(y,[]).get(y)).push([it.transform[4],it.str])});
+    out.push([...baris.entries()].sort((a,b)=>b[0]-a[0]).map(([,a])=>a.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join("  ")).join("\n"));
+    if(prog&&i%5===0)prog(`Membaca PDF… halaman ${i}/${pdf.numPages}`);
+  }
+  return out;
+}
+const KATA_KUNCI={
+  lhp:[[/laporan realisasi anggaran/i,6],[/neraca/i,4],[/per 31 desember/i,3],[/pendapatan asli daerah/i,3],[/belanja pegawai/i,2],[/aset lancar/i,3],[/aset tetap/i,2],[/ekuitas/i,3],[/kewajiban jangka pendek/i,2],[/opini/i,3],[/wajar tanpa pengecualian|wajar dengan pengecualian|tidak wajar|tidak menyatakan pendapat/i,4],[/sisa lebih|silpa/i,1],[/pembiayaan netto/i,2]],
+  bps:[[/luas (wilayah|daerah)/i,3],[/kecamatan/i,1],[/desa|kelurahan/i,1],[/jumlah penduduk/i,3],[/laju pertumbuhan penduduk/i,3],[/indeks pembangunan manusia|\bipm\b/i,3],[/penduduk miskin|kemiskinan/i,3],[/tingkat pengangguran terbuka|\btpt\b/i,3],[/produk domestik regional bruto|\bpdrb\b/i,3],[/pertumbuhan ekonomi|laju pertumbuhan (pdrb|ekonomi)/i,3],[/angka harapan hidup|umur harapan hidup/i,3],[/melek huruf/i,3],[/partisipasi angkatan kerja|\btpak\b/i,3],[/inflasi/i,2]],
+  opd:[[/perangkat daerah|skpd|opd|dinas|badan|sekretariat/i,2],[/realisasi/i,2],[/anggaran|pagu/i,2]]
+};
+function pilihHalaman(pages,jenis,maks=60000){
+  const kk=KATA_KUNCI[jenis]||[];
+  const skor=pages.map((t,i)=>{let s=0;kk.forEach(([r,b])=>{if(r.test(t))s+=b});const angka=(t.match(/\d{1,3}(\.\d{3}){2,}/g)||[]).length;return {i,s:s+Math.min(angka,40)/8,t}});
+  const urut=skor.filter(x=>x.s>2).sort((a,b)=>b.s-a.s),pilih=[];let n=0;
+  for(const x of urut){if(n+x.t.length>maks)continue;pilih.push(x);n+=x.t.length;if(n>maks*0.95)break}
+  return pilih.sort((a,b)=>a.i-b.i).map(x=>`=== Halaman ${x.i+1} ===\n${x.t}`).join("\n\n");
+}
+async function teksExcel(file){
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+  return wb.SheetNames.map(n=>`=== Sheet: ${n} ===\n`+XLSX.utils.sheet_to_csv(wb.Sheets[n],{FS:";",blankrows:false})).join("\n\n").slice(0,250000);
+}
+async function aiEkstrak(system,teks){
+  if(!AI_URL)throw new Error("AI_URL belum diisi.");
+  const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system,messages:[{role:"user",text:teks}],json:true})});
+  const j=await res.json().catch(()=>({}));if(!res.ok||j.error)throw new Error(j.error||("HTTP "+res.status));
+  const t=String(j.answer||"").replace(/^```(json)?/i,"").replace(/```$/,"").trim();
+  try{return JSON.parse(t)}catch(e){throw new Error("Jawaban AI bukan data JSON. Pastikan worker.js sudah versi 1.2 (mode impor).")}
+}
+const angkaAI=v=>{if(v==null||v==="")return null;if(typeof v==="number")return v;let s=String(v).replace(/[^\d,.\-()]/g,"");const neg=/^\(.*\)$/.test(s);s=s.replace(/[()]/g,"");
+  if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,"").replace(",",".");else s=s.replace(/[.,](?=\d{3}(\D|$))/g,"");const n=+s;return isNaN(n)?null:(neg?-n:n)};
+const pemdaDari=t=>{const n=norm(t||"");if(!n)return null;if(/provinsi|kalimantan utara|kaltara/.test(n)&&!/kabupaten|kota/.test(n))return "kaltara";
+  return (PEMDA.find(p=>n.includes(norm(p.nama.replace(/^(Kabupaten|Kota|Provinsi)\s+/i,""))))||{}).id||null};
+
+/* ---------- instruksi ekstraksi untuk AI ---------- */
+function sistemImpor(jenis,pemda,tahun){
+  const daftar=PEMDA.map(p=>`${p.id} = ${p.nama}`).join("; ");
+  const umum=`Anda mengekstrak data dari teks dokumen resmi pemerintah daerah Indonesia. Jawab HANYA dengan JSON valid sesuai skema. Angka dalam Rupiah penuh atau satuan yang diminta, sebagai number (tanpa titik ribuan, desimal pakai titik). Angka dalam kurung (123) = negatif. JANGAN mengarang: jika tidak ada di teks, isi null atau lewati baris. Pemda yang dikenal: ${daftar}.`;
+  if(jenis==="lhp"){
+    const ref=pemda&&(DATA[pemda]||[]).length?[...new Set(DATA[pemda].map(x=>`${x.kategori} | ${x.kelompok} | ${x.uraian}`))].slice(0,80).join("\n"):"";
+    const refN=pemda&&(NERACA[pemda]||[]).length?[...new Set(NERACA[pemda].map(x=>`${x.kelompok} | ${x.uraian}`))].slice(0,60).join("\n"):"";
+    return `${umum}
+Dokumen: LHP BPK atas LKPD (berisi opini, Laporan Realisasi Anggaran, dan Neraca).${pemda?` Pemda: ${pemda}.`:""}${tahun?` Tahun anggaran: ${tahun}.`:""}
+Skema:
+{"pemda":"id pemda","tahun":2025,"opini":"WTP|WDP|TW|TMP|null",
+ "lra":[{"kategori":"pendapatan|belanja|transfer|pembiayaan","kelompok":"…","uraian":"…","anggaran":0,"realisasi":0}],
+ "neraca":[{"kelompok":"Aset Lancar|Investasi Jangka Panjang|Aset Tetap|Dana Cadangan|Aset Lainnya|Kewajiban Jangka Pendek|Kewajiban Jangka Panjang|Ekuitas","uraian":"…","nilai":0}],
+ "total":{"pendapatan":0,"belanja":0,"transfer":0,"aset":0,"kewajiban":0,"ekuitas":0},
+ "catatan":"halaman sumber / keraguan"}
+Aturan LRA: ambil tingkat RINCIAN (jenis), bukan baris subtotal/jumlah. kategori "transfer" = belanja transfer (bagi hasil/bantuan keuangan ke daerah lain/desa). Pembiayaan: kelompok "Penerimaan Pembiayaan" / "Pengeluaran Pembiayaan". Nilai tahun BERJALAN saja (abaikan kolom tahun lalu).
+Aturan Neraca: posisi 31 Desember tahun berjalan; akumulasi penyusutan/penyisihan bernilai negatif; ekuitas cukup satu baris "Ekuitas".
+${ref?`Gunakan penamaan kelompok/uraian yang SAMA dengan data tahun lain berikut bila pos yang sama (format kategori | kelompok | uraian):\n${ref}\n`:""}${refN?`Penamaan neraca tahun lain (kelompok | uraian):\n${refN}\n`:""}`;
+  }
+  if(jenis==="bps"){
+    const ind=Object.values(PROFIL[EDISI[EDISI.length-1]]||{}).map(x=>`${x.kode}: ${x.label} (satuan: ${x.satuan})`).join("\n");
+    return `${umum}
+Dokumen: Kabupaten/Kota/Provinsi Dalam Angka (BPS).${pemda?` Pemda: ${pemda}.`:""}
+Skema: {"pemda":"id pemda","edisi":"DDA 2026","indikator":{"kode":{"nilai":0,"tahun":2025,"halaman":12}},"catatan":"…"}
+Ambil nilai untuk wilayah keseluruhan (bukan per kecamatan), tahun data terbaru di dokumen. Konversi ke satuan yang diminta (mis. penduduk dalam RIBU jiwa, PDRB atas dasar harga berlaku dalam TRILIUN rupiah, persen sebagai angka 5.03).
+Indikator (kode: nama, satuan):
+${ind}`;
+  }
+  return `${umum}
+Dokumen: laporan anggaran/realisasi per Perangkat Daerah (OPD/SKPD), mis. ekspor SIPD, lampiran Perda pertanggungjawaban, atau LKPD.${pemda?` Pemda: ${pemda}.`:""}${tahun?` Tahun: ${tahun}.`:""}
+Skema: {"pemda":"id pemda","tahun":2025,"jenis":"Belanja|Pendapatan","opd":[{"opd":"nama OPD","anggaran":0,"realisasi":0}],"total":{"anggaran":0,"realisasi":0},"catatan":"…"}
+Satu baris per OPD (gabungkan sub-unit ke OPD induknya bila dokumen merinci per sub-unit), jangan masukkan baris jumlah/total. Jika dokumen memuat belanja dan pendapatan per OPD, pilih yang paling lengkap dan jelaskan di catatan.`;
+}
+
+/* ---------- pratinjau: bandingkan dengan data yang ada ---------- */
+const kunciBaris=(a,b)=>norm(a||"")+"|"+norm(b||"");
+const sama=(x,y)=>x!=null&&y!=null&&Math.abs(x-y)<=Math.max(1,Math.abs(y)*1e-6);
+function bandingkanHasil(h){
+  const B=[],id=h.pemda,t=+h.tahun;
+  if(h.jenis==="lhp"){
+    const lama=(DATA[id]||[]).filter(x=>x.tahun===t),idx=new Map(lama.map(x=>[kunciBaris(x.kelompok,x.uraian),x]));
+    (h.lra||[]).forEach(r=>{const a=angkaAI(r.anggaran),re=angkaAI(r.realisasi);if(!r.uraian||(a==null&&re==null))return;
+      const o=idx.get(kunciBaris(r.kelompok,r.uraian));const st=!o?"baru":sama(a,o.anggaran)&&sama(re,o.realisasi)?"sama":"beda";
+      B.push({jenis:"lra",kategori:String(r.kategori||"").toLowerCase(),kelompok:o?o.kelompok:r.kelompok||"",uraian:o?o.uraian:r.uraian,anggaran:a??0,realisasi:re??0,lama:o,st})});
+    const lamaN=(NERACA[id]||[]).filter(x=>x.tahun===t),idxN=new Map(lamaN.map(x=>[kunciBaris(x.kelompok,x.uraian),x]));
+    (h.neraca||[]).forEach(r=>{const v=angkaAI(r.nilai);if(!r.uraian||v==null)return;const o=idxN.get(kunciBaris(r.kelompok,r.uraian));
+      B.push({jenis:"neraca",kategori:"",kelompok:o?o.kelompok:r.kelompok||"",uraian:o?o.uraian:r.uraian,nilai:v,lama:o,st:!o?"baru":sama(v,o.nilai)?"sama":"beda"})});
+    if(h.opini){const o=(TK.opini[id]||{})[t];B.push({jenis:"opini",uraian:"Opini BPK TA "+t,teks:String(h.opini).toUpperCase(),lamaTeks:o||null,st:!o?"baru":o===String(h.opini).toUpperCase()?"sama":"beda"})}
+  }else if(h.jenis==="bps"){
+    const ed=h.edisi,D=PROFIL[ed]||{};
+    Object.entries(h.indikator||{}).forEach(([k,o])=>{const v=angkaAI(o&&o.nilai!==undefined?o.nilai:o);if(v==null)return;
+      const lama=D[k]?D[k].val[id]:null,tpl=D[k]||Object.values(PROFIL).map(e=>e[k]).find(Boolean);
+      B.push({jenis:"profil",kode:k,uraian:tpl?tpl.label:k,satuan:tpl?tpl.satuan:"",nilai:v,tahunData:+(o&&o.tahun)||null,hal:o&&o.halaman,lamaNilai:lama,st:lama==null?"baru":sama(v,lama)?"sama":"beda"})});
+  }else{
+    const j=/pendapatan/i.test(h.jenisOPD||"")?"Pendapatan":"Belanja",lama=((OPD[id]||{})[t]||{})[j]||[],idx=new Map(lama.map(x=>[norm(x.opd),x]));
+    (h.opd||[]).forEach(r=>{const a=angkaAI(r.anggaran),re=angkaAI(r.realisasi);if(!r.opd||(a==null&&re==null))return;const o=idx.get(norm(r.opd));
+      B.push({jenis:"opd",jenisOPD:j,uraian:r.opd,anggaran:a??0,realisasi:re??0,lama:o?{anggaran:o.a,realisasi:o.r}:null,st:!o?"baru":sama(a,o.a)&&sama(re,o.r)?"sama":"beda"})});
+  }
+  B.forEach(b=>b.pakai=b.st==="baru");
+  return B;
+}
+function cekTotal(h,B){
+  const w=[];if(!h.total)return w;
+  const jml=(f,k)=>B.filter(f).reduce((s,b)=>s+(+b[k]||0),0),cek=(lbl,a,b)=>{if(a!=null&&b!=null&&Math.abs(a-b)>Math.max(1000,Math.abs(b)*0.001))w.push(`${lbl}: jumlah rincian ${fmtRp2(a)} ≠ total dokumen ${fmtRp2(b)}`)};
+  if(h.jenis==="lhp"){cek("Pendapatan",jml(b=>b.jenis==="lra"&&b.kategori==="pendapatan","realisasi"),angkaAI(h.total.pendapatan));
+    cek("Belanja",jml(b=>b.jenis==="lra"&&b.kategori==="belanja","realisasi"),angkaAI(h.total.belanja));
+    cek("Aset",jml(b=>b.jenis==="neraca"&&/^aset|investasi|dana cadangan/i.test(b.kelompok),"nilai"),angkaAI(h.total.aset))}
+  if(h.jenis==="opd")cek("Realisasi OPD",jml(b=>b.jenis==="opd","realisasi"),angkaAI(h.total.realisasi));
+  return w;
+}
+
+/* ---------- simpan ---------- */
+async function simpanImpor(h,B){
+  const dipakai=B.filter(b=>b.pakai),id=h.pemda,t=+h.tahun,cat=`Impor ${h.namaFile}${h.catatan?" · "+String(h.catatan).slice(0,160):""}`;
+  const tugas=[];
+  for(const b of dipakai.filter(b=>b.jenis==="lra"||b.jenis==="neraca")){
+    const k={jenis:b.jenis,pemda:id,tahun:t,kategori:b.jenis==="lra"?(b.lama?b.lama.kategori:b.kategori):"",kelompok:b.kelompok,uraian:b.uraian,aksi:b.lama?"ubah":"tambah",catatan:cat};
+    if(b.jenis==="neraca")k.nilai=b.nilai;else{k.anggaran=b.anggaran;k.realisasi=b.realisasi}
+    const did=idKoreksi(k);tugas.push(simpanDoc("koreksi",did,k,false).then(()=>{KOREKSI=KOREKSI.filter(x=>x._id!==did);KOREKSI.push({_id:did,...k,oleh:fbAuth.currentUser.email,waktu:kini()})}));
+  }
+  const op=dipakai.find(b=>b.jenis==="opini");
+  if(op){const gab={...(TK_OVR[t]||{})};gab[id]={...(gab[id]||{}),opini:op.teks};tugas.push(simpanDoc("tatakelola",String(t),{nilai:gab},false).then(()=>TK_OVR[t]=gab))}
+  const pr=dipakai.filter(b=>b.jenis==="profil");
+  if(pr.length){const ed=h.edisi,lama=PROFIL_OVR[ed]||{},gab={...lama};
+    pr.forEach(b=>{gab[b.kode]={...(gab[b.kode]||{}),[id]:b.nilai,...(b.tahunData?{tahun:b.tahunData}:{})}});
+    tugas.push(simpanDoc("profil",ed,{nilai:gab,sumberTerakhir:cat},false).then(()=>PROFIL_OVR[ed]=gab))}
+  const od=dipakai.filter(b=>b.jenis==="opd");
+  if(od.length){const j=od[0].jenisOPD,docId=`${id}_${t}_${j}`,lama=(((OPD[id]||{})[t]||{})[j]||[]).map(x=>({opd:x.opd,a:x.a,r:x.r}));
+    const m=new Map(lama.map(x=>[norm(x.opd),x]));od.forEach(b=>m.set(norm(b.uraian),{opd:b.uraian,a:b.anggaran,r:b.realisasi}));
+    const rows=[...m.values()];tugas.push(simpanDoc("opd",docId,{pemda:id,tahun:t,jenis:j,rows,sumber:cat},false).then(()=>OPD_OVR[docId]={pemda:id,tahun:t,jenis:j,rows,sumber:cat}))}
+  await denganBatas(Promise.all(tugas),30000);
+  terapkanOverride();
+  return dipakai.length;
+}
+
+/* ---------- tab admin ---------- */
+let IMP={jenis:"lhp",pemda:"",tahun:"",edisi:"",hasil:null,baris:null,warn:[],sibuk:false,log:""};
+const LABEL_JENIS={lhp:"LHP BPK atas LKPD (LRA, Neraca, Opini)",bps:"BPS Dalam Angka (Profil Daerah)",opd:"Anggaran & realisasi per OPD (ekspor SIPD, lampiran Perda, dll.)"};
+const ST_IMP={baru:["Kosong → diisi","#16a34a"],beda:["Berbeda","#b45309"],sama:["Sama","#64748b"]};
+function admImpor(){
+  const edBaru="DDA "+(new Date().getFullYear());
+  const opsiEd=[...new Set([...EDISI,edBaru])];
+  IMP.edisi=IMP.edisi||EDISI[EDISI.length-1]||edBaru;
+  const B=IMP.baris,h=IMP.hasil;
+  const ringkas=B?Object.keys(ST_IMP).map(k=>`${lencanaImp(k)} ${B.filter(b=>b.st===k).length}`).join(" "):"";
+  admBox().innerHTML=`<div class="card" style="margin-bottom:16px">
+    <h3 style="margin:0 0 6px">📥 Impor dokumen → isi data yang masih kosong</h3>
+    <p class="muted" style="margin:0 0 12px;font-size:.86rem">Dokumen dibaca di browser Anda; hanya halaman yang relevan dikirim ke ASKarim untuk diubah menjadi data. Hasilnya <b>ditinjau dulu</b> sebelum disimpan — bawaan hanya mengisi yang kosong. File tidak diupload ke GitHub.</p>
+    <div class="imp-grid">
+      <label>Jenis dokumen<select id="impJenis">${Object.entries(LABEL_JENIS).map(([k,l])=>`<option value="${k}" ${IMP.jenis===k?"selected":""}>${l}</option>`).join("")}</select></label>
+      <label>Pemda<select id="impPemda"><option value="">Deteksi otomatis</option>${PEMDA.map(p=>`<option value="${p.id}" ${IMP.pemda===p.id?"selected":""}>${esc(p.nama)}</option>`).join("")}</select></label>
+      ${IMP.jenis==="bps"?`<label>Edisi Dalam Angka<select id="impEdisi">${opsiEd.map(e=>`<option ${IMP.edisi===e?"selected":""}>${e}</option>`).join("")}</select></label>`
+        :`<label>Tahun anggaran<input id="impTahun" placeholder="Deteksi otomatis" value="${esc(IMP.tahun)}" inputmode="numeric"></label>`}
+      <label>File (PDF / Excel / CSV)<input type="file" id="impFile" accept=".pdf,.xlsx,.xls,.csv"></label>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="btn primer" id="impBaca" ${IMP.sibuk?"disabled":""}>🔎 Baca dokumen</button><span class="muted" id="impLog" style="font-size:.86rem">${esc(IMP.log)}</span></div>
+  </div>
+  ${B?`<div class="card">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <h3 style="margin:0">Hasil: ${esc((P(h.pemda)||{}).nama||h.pemda||"?")} · ${h.jenis==="bps"?esc(h.edisi):"TA "+esc(h.tahun)}</h3>${ringkas}
+      <span class="muted" style="font-size:.82rem">dari ${esc(h.namaFile)}</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <label>Pemda <select id="impHP">${PEMDA.map(p=>`<option value="${p.id}" ${h.pemda===p.id?"selected":""}>${esc(p.nama)}</option>`).join("")}</select></label>
+      ${h.jenis==="bps"?"":`<label>Tahun <input id="impHT" value="${esc(h.tahun)}" style="width:80px"></label>`}
+      ${h.jenis==="opd"?`<label>Jenis <select id="impHJ">${["Belanja","Pendapatan"].map(j=>`<option ${h.jenisOPD===j?"selected":""}>${j}</option>`).join("")}</select></label>`:""}
+      <button class="btn" id="impUlang">↻ Bandingkan ulang</button></div>
+    ${IMP.warn.length?`<div class="kor-note" style="margin:0 0 10px">⚠️ ${IMP.warn.map(esc).join("<br>⚠️ ")}<br>Periksa kembali angka di dokumen sebelum menyimpan.</div>`:""}
+    ${h.catatan?`<p class="muted" style="font-size:.84rem;margin:0 0 8px">Catatan AI: ${esc(h.catatan)}</p>`:""}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn" data-ip="baru">Centang yang kosong saja</button><button class="btn" data-ip="semua">Centang semua yang beda</button><button class="btn" data-ip="none">Kosongkan centang</button></div>
+    <div class="tbl-wrap" style="max-height:60vh"><table><thead><tr><th></th><th>Status</th><th>Jenis</th><th>Pos</th><th class="n">Nilai dari dokumen</th><th class="n">Nilai sekarang di web</th></tr></thead><tbody>
+    ${B.map((b,i)=>`<tr class="${b.st==="beda"?"diubah":""}"><td><input type="checkbox" data-ib="${i}" ${b.pakai?"checked":""} ${b.st==="sama"?"disabled":""}></td><td>${lencanaImp(b.st)}</td>
+      <td style="font-size:.8rem">${{lra:"LRA",neraca:"Neraca",opini:"Opini",profil:"Profil BPS",opd:"OPD "+(b.jenisOPD||"")}[b.jenis]}</td>
+      <td>${b.kelompok?`<small class="muted">${esc(b.kelompok)}</small><br>`:""}${esc(b.uraian)}${b.hal?` <small class="muted">(hal. ${esc(b.hal)})</small>`:""}</td>
+      <td class="n">${nilaiImp(b,false)}</td><td class="n muted">${nilaiImp(b,true)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">AI tidak menemukan data pada dokumen ini.</td></tr>`}
+    </tbody></table></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button class="btn primer" id="impSimpan">💾 Simpan ${B.filter(b=>b.pakai).length} baris tercentang</button><button class="btn" id="impBatal">Buang hasil</button>
+      <span class="muted" style="font-size:.82rem">Tersimpan sebagai koreksi admin (bisa dibatalkan di tab Koreksi / Tata Kelola, tercatat di Riwayat).</span></div>
+  </div>`:""}`;
+  $("#impJenis").onchange=e=>{IMP.jenis=e.target.value;IMP.hasil=IMP.baris=null;admImpor()};
+  $("#impPemda").onchange=e=>IMP.pemda=e.target.value;
+  const it=$("#impTahun");if(it)it.oninput=()=>IMP.tahun=it.value.trim();
+  const ie=$("#impEdisi");if(ie)ie.onchange=()=>IMP.edisi=ie.value;
+  $("#impBaca").onclick=bacaDokumen;
+  if(!B)return;
+  document.querySelectorAll("[data-ib]").forEach(c=>c.onchange=()=>{B[+c.dataset.ib].pakai=c.checked;$("#impSimpan").textContent=`💾 Simpan ${B.filter(b=>b.pakai).length} baris tercentang`});
+  document.querySelectorAll("[data-ip]").forEach(x=>x.onclick=()=>{const m=x.dataset.ip;B.forEach(b=>b.pakai=m==="none"?false:m==="baru"?b.st==="baru":b.st!=="sama");admImpor()});
+  $("#impUlang").onclick=()=>{h.pemda=$("#impHP").value;const ht=$("#impHT");if(ht)h.tahun=+ht.value;const hj=$("#impHJ");if(hj)h.jenisOPD=hj.value;IMP.baris=bandingkanHasil(h);IMP.warn=cekTotal(h,IMP.baris);admImpor()};
+  $("#impBatal").onclick=()=>{IMP.hasil=IMP.baris=null;IMP.log="";admImpor()};
+  $("#impSimpan").onclick=async()=>{const n=B.filter(b=>b.pakai).length;if(!n)return toast("Tidak ada baris yang dicentang");
+    if(!h.pemda||(h.jenis!=="bps"&&!h.tahun))return toast("⚠️ Pilih Pemda dan tahun dulu");
+    const bt=$("#impSimpan");bt.disabled=true;bt.textContent="Menyimpan…";
+    try{const k=await simpanImpor(h,B);toast(`✅ ${k} data tersimpan`);IMP.hasil=IMP.baris=null;IMP.log=`Terakhir: ${k} data dari ${h.namaFile} tersimpan.`;admImpor()}
+    catch(e){toast("⚠️ "+pesanDb(e));bt.disabled=false;bt.textContent=`💾 Simpan ${n} baris tercentang`}};
+}
+const lencanaImp=s=>{const [l,c]=ST_IMP[s]||ST_IMP.baru;return `<span class="lencana" style="--c:${c}">${l}</span>`};
+function nilaiImp(b,lama){
+  if(b.jenis==="opini")return esc(lama?(b.lamaTeks||"–"):b.teks);
+  if(b.jenis==="profil"){const v=lama?b.lamaNilai:b.nilai;return v==null?"–":`${fmtN(v,2)} <small class="muted">${esc(b.satuan||"")}${!lama&&b.tahunData?" · "+b.tahunData:""}</small>`}
+  if(b.jenis==="neraca"){const v=lama?(b.lama?b.lama.nilai:null):b.nilai;return v==null?"–":fmtRp2(v)}
+  const o=lama?b.lama:b;if(!o)return "–";return `A ${fmtRp2(o.anggaran)}<br>R ${fmtRp2(o.realisasi)}`;
+}
+async function bacaDokumen(){
+  const f=$("#impFile").files[0];if(!f)return toast("Pilih file dulu");
+  const log=m=>{IMP.log=m;const e=$("#impLog");if(e)e.textContent=m};
+  IMP.sibuk=true;$("#impBaca").disabled=true;
+  try{
+    let teks;
+    if(/\.pdf$/i.test(f.name)){log("Membaca PDF…");const pages=await teksPdf(f,log);
+      const total=pages.join("").replace(/\s/g,"").length;if(total<200*pages.length/10&&total<2000)throw new Error("PDF ini tampaknya hasil scan (tidak ada teks). Gunakan PDF asli/elektronik.");
+      teks=pilihHalaman(pages,IMP.jenis);if(!teks)throw new Error("Tidak menemukan halaman yang relevan di PDF ini.");
+      log(`${pages.length} halaman dibaca, ${teks.split("=== Halaman").length-1} halaman relevan dikirim ke ASKarim…`)}
+    else{log("Membaca Excel…");teks=await teksExcel(f);log("Mengirim isi Excel ke ASKarim…")}
+    const t0=Date.now(),tick=setInterval(()=>log(`ASKarim sedang membaca dokumen… ${Math.round((Date.now()-t0)/1000)} dtk`),1000);
+    let r;try{r=await aiEkstrak(sistemImpor(IMP.jenis,IMP.pemda,IMP.tahun),`Nama file: ${f.name}\n\n${teks}`)}finally{clearInterval(tick)}
+    const h={jenis:IMP.jenis,namaFile:f.name,catatan:r.catatan||"",total:r.total||null,
+      pemda:IMP.pemda||(PEMDA.some(p=>p.id===r.pemda)?r.pemda:pemdaDari(r.pemda)||pemdaDari(f.name)),
+      tahun:+(IMP.tahun||r.tahun)||null,edisi:IMP.edisi||r.edisi,lra:r.lra,neraca:r.neraca,opini:r.opini&&/^(WTP|WDP|TW|TMP)$/i.test(r.opini)?r.opini:null,indikator:r.indikator,opd:r.opd,jenisOPD:r.jenis||"Belanja"};
+    if(h.jenis==="bps"&&!IMP.edisi&&r.edisi)h.edisi=r.edisi;
+    IMP.hasil=h;IMP.baris=bandingkanHasil(h);IMP.warn=cekTotal(h,IMP.baris);
+    log(`Selesai: ${IMP.baris.length} data terbaca.`);
+  }catch(e){log("⚠️ "+(e.message||e))}
+  IMP.sibuk=false;admImpor();
 }
 
 /* ---------- Mulai ---------- */
