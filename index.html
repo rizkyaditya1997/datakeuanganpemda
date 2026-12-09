@@ -567,7 +567,7 @@ const tickRp={callback:v=>fmtK(v).replace("Rp ","")};
 const tipRp={callbacks:{label:c=>`${c.dataset.label||c.label}: ${fmtS(c.raw)}`}};
 
 function yearChips(){return `<div class="chips">${TAHUN.map(t=>`<button class="chip ${t===state.tahun?"on":""}" data-th="${t}">TA ${t}</button>`).join("")}</div>`}
-function yearSelect(){return `<select class="sel" id="thSel">${TAHUN.map(t=>`<option ${t===state.tahun?"selected":""}>${t}</option>`).join("")}</select>`}
+function yearSelect(extra=[]){const th=[...new Set([...TAHUN,...extra,state.tahun])].filter(t=>t!=null).sort();return `<select class="sel" id="thSel">${th.map(t=>`<option ${t===state.tahun?"selected":""}>${t}</option>`).join("")}</select>`}
 function ring(p,c){const C=2*Math.PI*25,v=Math.min(p,100);return `<div class="ring"><svg width="62" height="62"><circle cx="31" cy="31" r="25" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="31" cy="31" r="25" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C*(1-v/100)}" style="transition:stroke-dashoffset 1.1s ease"/></svg><b>${fmtP(p)}</b></div>`}
 function animate(){
   requestAnimationFrame(()=>{
@@ -667,7 +667,7 @@ function renderDetail(id,tab){
   <section class="dhead" style="--c:${p.warna}"><div class="wrap">
     <a class="back" href="#/">← Kembali ke daftar Pemda</a>
     <div class="row">${logo(p,84)}<div><h1>${esc(p.nama)}</h1><div style="opacity:.85">📍 ${esc(p.ibukota)} · Tahun Anggaran ${state.tahun}</div></div>
-      <div class="right">${yearSelect()}<a class="btn" href="#/cetak/${p.id}" style="background:#fff;color:#0b3d6b">🖨️ Cetak Profil</a>${exportMenu(EXP)}</div></div>
+      <div class="right">${yearSelect(tab==="berjalan"?Object.values(BERJALAN).filter(d=>d.pemda===p.id).map(d=>+d.tahun):[])}<a class="btn" href="#/cetak/${p.id}" style="background:#fff;color:#0b3d6b">🖨️ Cetak Profil</a>${exportMenu(EXP)}</div></div>
   </div></section>
   <div class="wrap" style="--c:${p.warna}">
     <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${id}/${k}" class="${k===tab?"on":""}">${l}</a>`).join("")}</nav>${jmlKoreksi(id,state.tahun)?`<div class="kor-note">✏️ ${jmlKoreksi(id,state.tahun)} angka TA ${state.tahun} telah dikoreksi administrator dari file sumber.${isAdmin()?` <a href="#/admin/riwayat">Lihat riwayat</a>`:""}</div>`:""}
@@ -1867,6 +1867,7 @@ function render(){
   charts.forEach(c=>c.destroy());charts=[];
   const h=location.hash.replace(/^#\/?/,"").split("/");
   let view="home";
+  if(!(h[0]==="p"&&P(h[1])&&h[2]==="berjalan")&&TAHUN.length&&!TAHUN.includes(state.tahun))state.tahun=TAHUN[TAHUN.length-1];
   if(h[0]==="p"&&P(h[1])){view="p/"+h[1];renderDetail(h[1],TABS.some(t=>t[0]===h[2])?h[2]:"ringkasan")}
   else if(h[0]==="banding"){view="banding";renderBanding()}
   else if(h[0]==="rasio"){view="rasio";renderRasio()}
@@ -2753,7 +2754,9 @@ const tglPendek=s=>{if(!s)return "–";const d=new Date(s);return isNaN(d)?s:d.t
 function tabBerjalan(p){
   const ada=Object.values(BERJALAN).filter(d=>d.pemda===p.id).map(d=>+d.tahun).sort();
   if(!ada.length){$("#tabc").innerHTML=`<div class="card empty">⏱️ Realisasi berjalan ${esc(p.nama)} belum tersedia.<br><span style="font-size:.88rem">Administrator dapat mengimpor laporan SIPD Penatausahaan <i>"Realisasi Anggaran per Sumber Dana – Semua SKPD (Konsolidasi)"</i> lewat Panel Admin → Impor Dokumen.</span></div>`;return}
-  const th=ada.includes(state.tahun)?state.tahun:ada[ada.length-1];
+  const th=state.tahun;
+  if(!ada.includes(th)){$("#tabc").innerHTML=`<div class="card empty">⏱️ Belum ada data realisasi berjalan ${esc(p.nama)} untuk TA ${th}.<br><span style="font-size:.88rem">Realisasi berjalan berasal dari SIPD Penatausahaan untuk tahun anggaran yang sedang berjalan. Untuk tahun yang sudah selesai, lihat tab Ringkasan/Belanja (LRA audited).</span><div style="margin-top:12px">${ada.map(t=>`<button class="btn primer" data-thn="${t}">Lihat TA ${t}</button>`).join(" ")}</div></div>`;
+    document.querySelectorAll("#tabc [data-thn]").forEach(b=>b.onclick=()=>{state.tahun=+b.dataset.thn;render()});return}
   const d=BERJALAN[`${p.id}_${th}`],R=ringkasBerjalan(d),T=R.total||{a:0,r:0,al:0};
   const pr=T.a?T.r/T.a*100:0,pw=pctWaktu(R.tglAkhir,th),gap=pw==null?null:pr-pw;
   const warna=v=>v==null?"var(--muted)":v>=-10?"#16a34a":v>=-25?"#d97706":"#dc2626";
