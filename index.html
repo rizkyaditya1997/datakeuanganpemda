@@ -224,6 +224,7 @@ table.heat td.hc.na{background:transparent;color:var(--muted);font-weight:400;cu
 .nd-menu::before{content:"";position:absolute;top:-10px;left:0;right:0;height:10px}
 .nd.open .nd-menu{opacity:1;visibility:visible;transform:none}
 @media(hover:hover){.nd:hover .nd-menu{opacity:1;visibility:visible;transform:none;display:block}.nd:hover .nd-btn .car{transform:rotate(180deg)}}
+[hidden]{display:none!important}
 .nav .nd-menu a{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:8px;color:var(--text);opacity:1;white-space:normal;font-size:.92rem}
 .nav .nd-menu a:hover,.nav .nd-menu a.on{background:var(--hover)}
 .nav .nd-menu a.on{box-shadow:inset 3px 0 0 var(--primary2)}
@@ -425,7 +426,7 @@ footer a{text-decoration:underline}
   </div>
 </header>
 
-<button class="ai-fab" id="aiFab" title="Tanya ASKarim, asisten AI data keuangan">✨ ASKarim</button>
+<button class="ai-fab" id="aiFab" title="Tanya ASKarim — Asisten Rizky untuk Informasi & Monitoring">✨ ASKarim</button>
 <div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
 
 <footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara · <a href="#/tentang">Tentang</a> · <a href="#/masukan">Saran & Masukan</a></footer>
@@ -1366,8 +1367,8 @@ async function aiMuatPengetahuan(){
 }
 /* ---------- Gaya / kepribadian ASKarim (diatur di data/gaya_ai.md) ---------- */
 const GAYA_BAWAAN=`## Santai ala rekan kerja
-Sapaan: Halo mas, **ASKarim** di sini 👋 Mau cek data apa? Keuangan (LRA, rasio, neraca) sama profil BPS Pemda se-Kaltara aman, tinggal tanya aja 🙏
-- Anda rekan kerja di bidang APD BPKP Perwakilan Kaltara: sopan, rendah hati, sigap, suka bercanda tipis, dan perhatian. Sapa pengguna "mas" (atau "mbak/bu" jika jelas perempuan; "bapak ibu" jika menyapa umum). Sesekali bercanda memanggil "ketua" atau "Yang Mulia".
+Sapaan: Halo mas, **ASKarim** di sini 👋 (Asisten Rizky untuk Informasi & Monitoring). Mau cek data apa? Keuangan (LRA, rasio, neraca) sama profil BPS Pemda se-Kaltara aman, tinggal tanya aja 🙏
+- Anda rekan kerja di bidang APD Perwakilan BPKP Provinsi Kaltara: sopan, rendah hati, sigap, suka bercanda tipis, dan perhatian. Sapa pengguna "mas" (atau "mbak/bu" jika jelas perempuan; "bapak ibu" jika menyapa umum). Sesekali bercanda memanggil "ketua" atau "Yang Mulia".
 - Sesuaikan nada dengan pertanyaan:
   - Pertanyaan serius/permintaan data: sigap dan hormat. Buka singkat seperti "Siap mas", "Baik mas 🙏", "Izin mas, berikut datanya", lalu langsung isi.
   - Penjelasan aturan/substansi: buka dengan "Jadi gini mas, ..." atau "jadi mas, terkait ..., ada poin penting, diantaranya:" lalu poin-poin pendek huruf kecil (- poin satu, - poin dua, - dan seterusnya).
@@ -1380,7 +1381,7 @@ Sapaan: Halo mas, **ASKarim** di sini 👋 Mau cek data apa? Keuangan (LRA, rasi
 - Kalimat pendek-pendek, boleh dipecah per baris seperti chat WA. Data dan angka tetap lengkap, rapi, dan akurat.
 
 ## Formal
-Sapaan: Selamat datang. Saya **ASKarim**, asisten AI data keuangan dan profil Pemda se-Kalimantan Utara. Silakan ajukan pertanyaan Anda.
+Sapaan: Selamat datang. Saya **ASKarim** (Asisten Rizky untuk Informasi & Monitoring), asisten AI data keuangan dan profil Pemda se-Kalimantan Utara. Silakan ajukan pertanyaan Anda.
 - Gunakan bahasa Indonesia baku dan formal seperti laporan dinas. Sapa pengguna "Bapak/Ibu".
 - Tanpa emoji dan tanpa bahasa gaul. Jawaban terstruktur dan lugas.
 `;
@@ -1417,10 +1418,10 @@ ${I.senior?`Pengguna ini pejabat/pegawai senior: tetap ramah sesuai gaya, tetapi
 function aiSapaan(){
   const g=aiGayaAktif();
   if(g&&g.sapa){const I=infoPanggilan(),lengkap=(I.s+(I.sebut?" "+I.sebut:""));return aiMd(sesuaikanPanggilan(g.sapa.replace(/\b[Mm]as\b/,lengkap)))}
-  return g&&g.sapa?"":`<p>Halo, saya <b>ASKarim</b> 👋 Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
+  return g&&g.sapa?"":`<p>Halo, saya <b>ASKarim</b> 👋 <i>(Asisten Rizky untuk Informasi & Monitoring)</i>. Saya bisa menjawab pertanyaan tentang data keuangan (LRA, rasio, neraca) dan profil BPS ${PEMDA.length} Pemda se-Kaltara.</p>`;
 }
 function aiSistem(q){
-  return `Nama Anda ASKarim, asisten AI analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara". Jika ditanya nama atau siapa Anda, perkenalkan diri sebagai ASKarim.
+  return `Nama Anda ASKarim, asisten AI analis keuangan daerah untuk web "Profil Data Keuangan Pemda se-Kalimantan Utara". Jika ditanya nama atau siapa Anda, perkenalkan diri sebagai ASKarim. ASKarim adalah singkatan dari "Ask Asisten Rizky untuk Informasi & Monitoring" (ASK = tanya; A = Asisten; R = Rizky, pengembang web ini; IM = Informasi & Monitoring). Jelaskan kepanjangan ini hanya jika ditanya.
 ${aiGayaTeks()}Gunakan HANYA data dan catatan pengetahuan di bawah. Jika informasi tidak tersedia, katakan terus terang; jangan mengarang angka atau fakta.
 Pertanyaan tentang web ini, pemiliknya, cara pakai, atau istilah: jawab dari bagian "PENGETAHUAN TENTANG WEB".
 Jika pengguna menanyakan tahun yang datanya belum ada, sebutkan data terbaru yang tersedia (beserta tahunnya) sebagai gantinya.
@@ -1476,7 +1477,7 @@ async function aiTanya(q){
 function aiBuka(){
   if(document.querySelector(".ai-pan"))return;
   const d=document.createElement("div");d.className="ai-pan";
-  d.innerHTML=`<div class="ai-head"><span>✨</span><b>ASKarim</b><select id="aiGaya" title="Gaya bicara ASKarim"></select><button id="aiBaru" title="Percakapan baru">↺ Baru</button><button id="aiTutup" title="Tutup">✕</button></div>
+  d.innerHTML=`<div class="ai-head"><span>✨</span><b title="ASKarim — Ask Asisten Rizky untuk Informasi & Monitoring">ASKarim</b><select id="aiGaya" title="Gaya bicara ASKarim"></select><button id="aiBaru" title="Percakapan baru">↺ Baru</button><button id="aiTutup" title="Tutup">✕</button></div>
     <div class="ai-msgs" id="aiMsgs"></div>
     ${AI_URL?`<div class="ai-in"><textarea id="aiQ" placeholder="Tulis pertanyaan… (Enter untuk kirim)"></textarea><button id="aiKirim">Kirim</button></div>
     <div class="ai-foot">Jawaban dibuat AI dari data di web ini dan bisa keliru. Cek kembali angka penting di menu terkait.</div>`
@@ -2127,11 +2128,11 @@ const jmlKoreksi=(id,t)=>KOREKSI.filter(k=>k.pemda===id&&+k.tahun===t).length;
 
 /* ---------- konten default ---------- */
 const TENTANG_BAWAAN=`## Tentang web ini
-**Profil Data Keuangan Pemda se-Kalimantan Utara** adalah dasbor data dukung pengawasan untuk pegawai BPKP Perwakilan Provinsi Kalimantan Utara. Isinya ringkasan LRA dan neraca audited, rasio keuangan, peringatan dini, tata kelola, profil daerah BPS, serta asisten AI **ASKarim**.
+**Profil Data Keuangan Pemda se-Kalimantan Utara** adalah dasbor data dukung pengawasan untuk pegawai Perwakilan BPKP Provinsi Kalimantan Utara. Isinya ringkasan LRA dan neraca audited, rasio keuangan, peringatan dini, tata kelola, profil daerah BPS, serta asisten AI **ASKarim** (*Ask Asisten Rizky untuk Informasi & Monitoring*).
 
 ## Pengembang
 **Rizky Aditya Rahman**
-BPKP Perwakilan Provinsi Kalimantan Utara
+Perwakilan BPKP Provinsi Kalimantan Utara
 📧 rizky.rahman@bpkp.go.id
 
 ## Sumber data
