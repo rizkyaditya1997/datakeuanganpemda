@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Profil Data Keuangan Pemda Kalimantan Utara</title>
 <meta name="description" content="Profil data keuangan (LRA, Neraca, rasio, peringatan dini, tata kelola, profil BPS) Pemda se-Kalimantan Utara.">
 <meta name="theme-color" content="#0b4f8a">
@@ -365,6 +365,66 @@ footer a{text-decoration:underline}
 .aman-note{display:flex;gap:10px;align-items:flex-start;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:10px;padding:10px 14px;font-size:.86rem;margin:0 0 12px}.aman-note>div{flex:1}[data-theme="dark"] .aman-note{background:#052e22;color:#a7f3d0;border-color:#065f46}
 .imp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.imp-grid label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.86rem}
 .adm .chip{color:var(--text);border-color:var(--line);background:var(--card)}.adm .chip.on{background:#5b21b6;border-color:#5b21b6;color:#fff}
+
+/* ================= Tampilan HP (≤760px) ================= */
+.bnav,.sheet-bg,.m-only{display:none}
+@media(max-width:760px){
+  .m-only{display:flex}
+  .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0b3d6b}
+  .dd-menu{color:var(--text)}
+  body:has(.nd.open) .topbar{z-index:145}
+  body:has(.dd.open) .bnav{z-index:1}
+  .dhead .right .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .topbar .wrap{flex-wrap:nowrap;height:auto;min-height:54px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;gap:8px}
+  .brand{font-size:.92rem}.brand small{display:none}
+  .nav{width:auto;margin-left:auto;flex-wrap:nowrap;padding-bottom:0;gap:4px}
+  .nav>a,#fmtBtn,#themeBtn,.nav .nd:not(.akun) .nd-btn{display:none}
+  .nav .nd:not(.akun){width:0;height:0;overflow:visible}
+  .cari-btn{padding:7px 11px!important}
+  #akunNm,.akun .nd-btn .car{display:none}
+  .akun .nd-btn{padding:4px!important}
+  /* menu & dropdown jadi lembar dari bawah */
+  .nd-menu,.dd-menu{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;min-width:0!important;max-height:80vh;overflow:auto;
+    border-radius:20px 20px 0 0!important;padding:22px 10px calc(14px + env(safe-area-inset-bottom))!important;z-index:140!important;box-shadow:0 -10px 40px rgba(0,0,0,.25)!important;transform:none!important}
+  .nd-menu:before,.dd-menu:before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:var(--line)}
+  .nd.open .nd-menu,.dd.open .dd-menu{animation:sheetUp .25s both}
+  .nd-menu a,.dd-menu button{padding:13px 12px!important;font-size:.98rem}
+  .sheet-bg{position:fixed;inset:0;background:rgba(8,20,40,.45);z-index:135}
+  body:has(.nd.open) .sheet-bg,body:has(.dd.open) .sheet-bg{display:block}
+  /* navigasi bawah */
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:100;height:calc(62px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);
+    background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(15,35,60,.08)}
+  .bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--muted);font:inherit;font-size:.68rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bnav i{font-style:normal;font-size:1.3rem;line-height:1;filter:grayscale(.6);opacity:.8}
+  .bnav .on{color:var(--primary2);font-weight:700}.bnav .on i{filter:none;opacity:1}
+  .bnav .bn-ai i{filter:none;opacity:1;width:46px;height:46px;margin-top:-22px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#1673c4);box-shadow:0 6px 16px rgba(60,40,160,.4);border:3px solid var(--card)}
+  .bnav .bn-ai{color:#6d28d9;font-weight:700}
+  body.locked .bnav{display:none}
+  .ai-fab{display:none!important}
+  footer{padding-bottom:20px}
+  /* ASKarim layar penuh */
+  .ai-pan{inset:0!important;right:0;bottom:0;width:100%!important;height:100%!important;height:100dvh!important;border-radius:0!important;z-index:150!important}
+  .ai-head{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;gap:6px}
+  .ai-head select{max-width:118px}.ai-head button{padding:6px 9px!important;white-space:nowrap}
+  .ai-in{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  .ai-in textarea{font-size:16px}
+  /* hero & kepala halaman lebih ringkas */
+  .hero{padding:20px 0 64px}.hero h1{font-size:1.55rem;margin:10px 0 2px}.hero p{font-size:.9rem}
+  .hero-logos{gap:8px;flex-wrap:nowrap}.hero-logos img{width:38px!important;height:38px!important}
+  .chips{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;margin:16px -16px 0;padding:2px 16px 6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}.chip{flex-shrink:0}
+  .dhead{padding:14px 0 30px}.dhead .back{margin-bottom:8px;font-size:.82rem}
+  .dhead .row{gap:12px}.dhead .row img{width:52px!important;height:52px!important}
+  .dhead h1{font-size:1.3rem}
+  .dhead .right{width:100%;display:flex;gap:8px;flex-wrap:nowrap}.dhead .right>*{flex:1;min-width:0;text-align:center;justify-content:center}
+  .dhead .right .btn,.dhead .right .sel{font-size:.85rem;padding:9px 8px}
+  .tabs{position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:30;margin:-22px -4px 16px;border-radius:12px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+  .tabs a{flex-shrink:0}
+  input,select,textarea{font-size:16px}
+}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 </style>
 </head>
 <body class="locked">
@@ -416,6 +476,8 @@ footer a{text-decoration:underline}
         <div class="nd-menu">
           <div class="akun-info" id="akunInfo"></div>
           <a href="javascript:void 0" id="panggilBtn"><span class="ic">🗣️</span><span id="panggilTx">Panggil saya: Mas<small>Klik untuk ganti Mas / Mbak</small></span></a>
+          <a href="javascript:void 0" class="m-only" id="mFmt"><span class="ic">🔢</span><span>Format angka<small id="mFmtTx">Lengkap ↔ ringkas</small></span></a>
+          <a href="javascript:void 0" class="m-only" id="mTema"><span class="ic">🌓</span><span>Mode gelap / terang<small>Ganti tampilan layar</small></span></a>
           <a href="#/tentang"><span class="ic">ℹ️</span><span>Tentang & Pengembang<small>Sumber data dan kontak</small></span></a>
           <a href="#/masukan"><span class="ic">💬</span><span>Saran & Masukan<small>Usulan fitur, data keliru, kendala</small></span></a>
           <a href="#/admin" id="adminLink" hidden><span class="ic">🛠️</span><span>Panel Admin<small>Kelola konten, pengguna & data</small></span></a>
@@ -427,6 +489,14 @@ footer a{text-decoration:underline}
 </header>
 
 <button class="ai-fab" id="aiFab" title="Tanya ASKarim — Asisten Rizky untuk Informasi & Monitoring">✨ ASKarim</button>
+<nav class="bnav" id="bnav" aria-label="Navigasi utama">
+  <a href="#/" data-bn="home"><i>🏠</i><span>Beranda</span></a>
+  <button type="button" data-bn="keuangan"><i>📊</i><span>Keuangan</span></button>
+  <button type="button" data-bn="ai" class="bn-ai"><i>✨</i><span>ASKarim</span></button>
+  <button type="button" data-bn="pengawasan"><i>🚦</i><span>Pengawasan</span></button>
+  <a href="#/profil" data-bn="profil"><i>🗺️</i><span>Profil</span></a>
+</nav>
+<div class="sheet-bg" id="sheetBg"></div>
 <div id="app"><div class="loader"><div style="text-align:center"><div class="spin"></div>Memuat data…</div></div></div>
 
 <footer>© <span id="yr"></span> rizkyaditya1997 · Profil Data Keuangan Pemerintah Daerah se-Kalimantan Utara · <a href="#/tentang">Tentang</a> · <a href="#/masukan">Saran & Masukan</a></footer>
@@ -1913,6 +1983,28 @@ $("#cariBtn").onclick=()=>{if(sudahMulai)bukaCari()};
 
 function setTheme(t){document.documentElement.dataset.theme=t;$("#themeBtn").textContent=t==="dark"?"☀️":"🌙";try{localStorage.setItem("tema",t)}catch(_){}}
 $("#themeBtn").onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");render()};
+/* ---------- Navigasi bawah (tampilan HP) ---------- */
+(function(){
+  const bn=$("#bnav");if(!bn)return;
+  const buka=grp=>{const g=document.querySelector(`.nd[data-grp="${grp}"]`);if(!g)return;
+    const sudah=g.classList.contains("open");
+    document.querySelectorAll(".nd.open,.dd.open").forEach(x=>x.classList.remove("open"));
+    if(!sudah){g.classList.add("open");g.querySelector(".nd-btn").setAttribute("aria-expanded","true")}};
+  bn.addEventListener("click",e=>{const b=e.target.closest("[data-bn]");if(!b)return;const k=b.dataset.bn;
+    if(k==="keuangan"||k==="pengawasan"){e.preventDefault();setTimeout(()=>buka(k),0)}
+    else if(k==="ai"){e.preventDefault();setTimeout(()=>$("#aiFab").click(),0)}});
+  /* ketuk menu di lembar bawah -> tutup lembarnya */
+  document.addEventListener("click",e=>{if(e.target.closest(".nd-menu a[href^='#']"))document.querySelectorAll(".nd.open").forEach(x=>x.classList.remove("open"))});
+  $("#sheetBg").onclick=()=>document.querySelectorAll(".nd.open,.dd.open").forEach(x=>x.classList.remove("open"));
+  const GRP={banding:"keuangan",rasio:"keuangan",neraca:"keuangan",peringatan:"pengawasan",tatakelola:"pengawasan",cetak:"pengawasan",profil:"profil"};
+  const tandai=()=>{const h=(location.hash||"#/").replace(/^#\/?/,"").split("/")[0];const k=GRP[h]||(h===""||h==="p"||h==="cari"?"home":"");
+    bn.querySelectorAll("[data-bn]").forEach(x=>x.classList.toggle("on",x.dataset.bn===k))};
+  window.addEventListener("hashchange",tandai);tandai();
+  const mf=$("#mFmt"),mt=$("#mTema");
+  if(mf)mf.onclick=()=>{$("#fmtBtn").click();$("#mFmtTx").textContent="Sekarang: "+$("#fmtBtn").textContent};
+  if(mt)mt.onclick=()=>$("#themeBtn").click();
+  const ff=$("#mFmtTx");if(ff)ff.textContent="Sekarang: "+($("#fmtBtn").textContent||"");
+})();
 try{setTheme(localStorage.getItem("tema")||"light")}catch(_){setTheme("light")}
 $("#yr").textContent=new Date().getFullYear();
 
