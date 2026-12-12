@@ -1953,9 +1953,12 @@ async function masukGoogle(){
   go.disabled=true;sp.textContent="Membuka login Google…";
   const prov=new firebase.auth.GoogleAuthProvider();
   prov.setCustomParameters({hd:DOMAIN_IZIN[0],prompt:"select_account"});
-  try{await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);await fbAuth.signInWithPopup(prov)}
+  /* signInWithPopup harus dipanggil LANGSUNG dari klik (tanpa await sebelumnya).
+     Di HP, await apa pun sebelum popup membuat browser menganggapnya bukan klik pengguna
+     -> popup diblokir -> jatuh ke redirect, yang sering gagal di Safari/Chrome HP. */
+  try{await fbAuth.signInWithPopup(prov)}
   catch(x){
-    if(x&&x.code==="auth/popup-blocked"){try{await fbAuth.signInWithRedirect(prov);return}catch(y){x=y}}
+    if(x&&(x.code==="auth/popup-blocked"||x.code==="auth/operation-not-supported-in-this-environment")){try{sessionStorage.setItem("loginRedirect","1");await fbAuth.signInWithRedirect(prov);return}catch(y){x=y}}
     if(!(x&&BATAL.includes(x.code))){$("#lerr").textContent=pesanErr(x);goyang()}
   }
   if(document.body.contains(go)){go.disabled=false;sp.textContent=lbl}
@@ -2018,7 +2021,11 @@ async function initAuth(){
     firebase.initializeApp(FIREBASE_CONFIG);fbAuth=firebase.auth();fbAuth.languageCode="id";
   }catch(e){$("#lbox").innerHTML=`<div class="lerr">Layanan login gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>`;return}
   let errRedirect=null;
-  try{await fbAuth.getRedirectResult()}catch(x){if(!(x&&BATAL.includes(x.code)))errRedirect=pesanErr(x)}
+  let hasilRedirect=null;
+  try{hasilRedirect=await fbAuth.getRedirectResult()}catch(x){if(!(x&&BATAL.includes(x.code)))errRedirect=pesanErr(x)}
+  /* kembali dari redirect tapi tidak ada user = browser memblokir penyimpanan pihak ketiga (umum di HP) */
+  if(sessionStorage.getItem("loginRedirect")){sessionStorage.removeItem("loginRedirect");
+    if(!errRedirect&&!(hasilRedirect&&hasilRedirect.user)&&!fbAuth.currentUser)errRedirect="Login di browser ini belum berhasil. Coba: (1) buka web lewat Chrome atau Safari langsung, bukan dari dalam WhatsApp; (2) izinkan pop-up untuk situs ini; lalu ketuk tombol masuk lagi.";}
   let pertama=true;
   fbAuth.onAuthStateChanged(u=>{
     if(!u){if(pertama||!document.body.classList.contains("locked"))tampilLogin(errRedirect?{err:errRedirect}:null);pertama=false;if(!document.body.classList.contains("locked"))location.reload();return}
